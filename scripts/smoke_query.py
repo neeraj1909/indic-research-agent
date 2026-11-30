@@ -69,7 +69,9 @@ class SmokeToolCallingModel:
         return AIMessage(
             content=(
                 "Public research search found the deterministic smoke source "
-                f"{self._source_id} and answered with provider-backed evidence."
+                f"{self._source_id} and answered with provider-backed evidence. "
+                "[S1]\n\nSources:\n- [S1] Deterministic Hindi OCR public "
+                "research smoke source."
             )
         )
 
@@ -144,7 +146,7 @@ async def run_smoke_query(
         search_input = SearchToolInput(
             query=f"{question} {run_token}",
             top_k=5,
-            providers=["semantic-scholar", "pubmed", "arxiv-web"],
+            providers=["pubmed", "arxiv-web"],
             since_year=2020,
         )
 
