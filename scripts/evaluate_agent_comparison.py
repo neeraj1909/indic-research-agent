@@ -21,7 +21,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
+from uuid import uuid4
 
+from indic_research_agent.agent.citations import (
+    citation_ids_from_answer as _citation_ids,
+)
 from indic_research_agent.agent.decisions_live import (
     DEFAULT_MODEL,
     LiveDecisionError,
@@ -90,13 +95,28 @@ def load_frames(path: Path = FRAMES_PATH) -> list[Frame]:
             ]
         else:
             parsed = json.loads(file.read_text())
-            values = (
-                parsed
-                if isinstance(parsed, list)
-                else parsed.get("cases", parsed.get("frames", []))
-            )
-        rows.extend(value for value in values if isinstance(value, Mapping))
-    return [Frame(index, row) for index, row in enumerate(rows)]
+            if isinstance(parsed, list):
+                values = parsed
+            elif isinstance(parsed, Mapping):
+                values = parsed.get("cases", parsed.get("frames", []))
+            else:
+                raise ValueError(f"invalid evaluation cases in {file}: expected a list")
+        if not isinstance(values, list) or any(
+            not isinstance(value, Mapping) for value in values
+        ):
+            raise ValueError(f"invalid evaluation cases in {file}: expected objects")
+        rows.extend(values)
+    frames = [Frame(index, row) for index, row in enumerate(rows)]
+    if not frames:
+        raise ValueError("evaluation input contains no cases")
+    seen: set[str] = set()
+    for frame in frames:
+        if frame.case_id in seen:
+            raise ValueError(f"duplicate evaluation case ID: {frame.case_id}")
+        if frame.question is None:
+            raise ValueError(f"evaluation case {frame.case_id} has no question")
+        seen.add(frame.case_id)
+    return frames
 
 
 def normalized_answer(value: str | None) -> str | None:
@@ -137,22 +157,57 @@ def _git_revision() -> str | None:
         return None
 
 
+def _source_identity(item: Mapping[str, Any]) -> str | None:
+    """Use explicit DOI or identifiers from recognized canonical provider URLs only."""
+    metadata = item.get("metadata") if isinstance(item.get("metadata"), Mapping) else {}
+    doi = item.get("doi") or metadata.get("doi")
+    url = item.get("url") or metadata.get("url") or item.get("source")
+    if isinstance(url, str):
+        parsed = urlsplit(url)
+        host, path = (parsed.hostname or "").casefold(), parsed.path
+        if host in {"doi.org", "dx.doi.org"}:
+            doi = path.lstrip("/")
+        elif host in {"pubmed.ncbi.nlm.nih.gov", "www.pubmed.ncbi.nlm.nih.gov"}:
+            match = re.fullmatch(r"/(\d+)/?", path)
+            if match:
+                return "pubmed:" + match.group(1)
+        elif host in {"arxiv.org", "www.arxiv.org"}:
+            match = re.fullmatch(r"/abs/([0-9]{4}\.[0-9]{4,5})(?:v[0-9]+)?/?", path)
+            if match:
+                return "arxiv:" + match.group(1)
+    if isinstance(doi, str):
+        doi = doi.strip().casefold()
+        if re.fullmatch(r"10\.\d{4,9}/[-._;()/:a-z0-9]+", doi):
+            return "doi:" + doi
+    return None
+
+
 def _citation_records(context: Iterable[str]) -> list[dict[str, Any]]:
+    return _parse_citation_records(context)[0]
+
+
+def _parse_citation_records(context: Iterable[str]) -> tuple[list[dict[str, Any]], int]:
     records: list[dict[str, Any]] = []
-    for payload in context:
+    malformed = 0
+    for retrieval_index, payload in enumerate(context, start=1):
         try:
             parsed = json.loads(payload)
         except (TypeError, json.JSONDecodeError):
+            malformed += 1
             continue
         items = (
             parsed
             if isinstance(parsed, list)
-            else parsed.get("results", [])
+            else parsed.get("results")
             if isinstance(parsed, Mapping)
-            else []
+            else None
         )
-        for item in items if isinstance(items, list) else []:
+        if not isinstance(items, list):
+            malformed += 1
+            continue
+        for rank, item in enumerate(items, start=1):
             if not isinstance(item, Mapping):
+                malformed += 1
                 continue
             record = {
                 key: item[key]
@@ -160,15 +215,33 @@ def _citation_records(context: Iterable[str]) -> list[dict[str, Any]]:
                     "citation_id",
                     "document_id",
                     "title",
+                    "snippet",
                     "url",
                     "source",
                     "provider",
                 )
                 if key in item and isinstance(item[key], (str, int, float))
             }
-            if record:
+            metadata = item.get("metadata")
+            if isinstance(metadata, Mapping):
+                for key in ("citation_id", "provider", "url"):
+                    if key not in record and isinstance(metadata.get(key), str):
+                        record[key] = metadata[key]
+            # Discard URL query strings/fragments, which may contain secrets.
+            for key in ("url", "source"):
+                if isinstance(record.get(key), str) and "://" in record[key]:
+                    parsed = urlsplit(record[key])
+                    record[key] = (
+                        f"{parsed.scheme}://{parsed.hostname or ''}{parsed.path}"
+                    )
+            record["identity"] = _source_identity(item)
+            if any(value is not None for value in record.values()):
+                record["retrieval_index"] = retrieval_index
+                record["rank"] = rank
                 records.append(record)
-    return records
+            else:
+                malformed += 1
+    return records, malformed
 
 
 def _numeric_usage(value: Mapping[str, Any] | None) -> dict[str, int | float] | None:
@@ -195,6 +268,11 @@ def _manifest(
         payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     )
     return {
+        "schema_version": "2",
+        "citation_semantics": (
+            "citations_present means bracketed source IDs in answer; "
+            "source_records_present means retrieved records"
+        ),
         "created_at": datetime.now(UTC).isoformat(),
         "git_revision": _git_revision(),
         "requested_model": model,
@@ -222,9 +300,29 @@ async def _collect(service: AgentService, question: str) -> dict[str, Any]:
     tool_calls: list[dict[str, Any]] = []
     failure: str | None = None
     decision_progress: dict[str, str] | None = None
+    provider_outcomes: list[dict[str, Any]] = []
     observed_llm_starts = 0
+    tool_call_count: int | None = None
+    completed = False
     try:
         async for event in service.stream_answer(question, persist=False):
+            if isinstance(event, AgentProgress) and event.label in {
+                "Query-kit provider complete",
+                "Query-kit provider timed out",
+                "Query-kit provider failed",
+            }:
+                match = re.search(r"(?:^|\s)provider=([a-zA-Z0-9_-]+)", event.detail)
+                if match:
+                    provider_outcomes.append(
+                        {
+                            "provider": match.group(1),
+                            "status": {
+                                "Query-kit provider complete": "completed",
+                                "Query-kit provider timed out": "timeout",
+                                "Query-kit provider failed": "failed",
+                            }[event.label],
+                        }
+                    )
             if isinstance(event, AgentProgress) and event.label == "Decision":
                 decision_progress = {
                     key: value
@@ -243,6 +341,8 @@ async def _collect(service: AgentService, question: str) -> dict[str, Any]:
             elif isinstance(event, AgentCompleted):
                 answer = event.answer
                 context = list(event.retrieved_context)
+                tool_call_count = event.tool_call_count
+                completed = True
             elif isinstance(event, AgentFailed):
                 failure = "agent_failed"
             elif isinstance(event, AgentToolFinished):
@@ -251,12 +351,24 @@ async def _collect(service: AgentService, question: str) -> dict[str, Any]:
                         "name": event.name,
                         "tool_call_id": event.tool_call_id,
                         "latency_ms": event.latency_ms,
+                        "arguments": {
+                            key: event.arguments[key]
+                            for key in ("query", "top_k", "providers", "since_year")
+                            if key in event.arguments
+                        },
                         "result_metadata": dict(event.result_metadata),
                     }
                 )
     except Exception:
         failure = "agent_exception"
-    citations = _citation_records(context)
+    if not failure and not completed:
+        failure = "missing_completion"
+    elif not failure and not (isinstance(answer, str) and answer.strip()):
+        failure = "empty_answer"
+    citations, malformed_context = _parse_citation_records(context)
+    cited_ids = _citation_ids(answer or "")
+    known_ids = {record.get("citation_id") for record in citations}
+    valid_citation_count = sum(citation in known_ids for citation in cited_ids)
     return {
         "route": "application_graph",
         "status": "failed" if failure else "completed",
@@ -264,7 +376,59 @@ async def _collect(service: AgentService, question: str) -> dict[str, Any]:
         "elapsed_ms": round((time.perf_counter() - started) * 1000, 3),
         "answer": answer,
         "citations": citations,
-        "citations_present": bool(citations),
+        # These are all records delivered in completed tool context, not merely
+        # the sources referenced by the answer. Failed runs may lack context.
+        "retrieved_sources": citations,
+        "retrieved_sources_status": (
+            "incomplete"
+            if malformed_context
+            else "observed"
+            if completed
+            else "unknown"
+        ),
+        "source_records_present": (
+            True if citations else None if malformed_context or not completed else False
+        ),
+        "retrieved_context_status": (
+            "incomplete"
+            if malformed_context
+            else "observed"
+            if completed
+            else "unknown"
+        ),
+        "malformed_context_entries": malformed_context,
+        "citations_present": bool(cited_ids),
+        "cited_ids": cited_ids,
+        "invalid_cited_ids": None
+        if malformed_context or not completed
+        else [citation for citation in cited_ids if citation not in known_ids],
+        "citation_identity": {
+            "valid_occurrences": valid_citation_count,
+            "occurrences": len(cited_ids),
+        },
+        "citation_identity_status": (
+            "incomplete" if malformed_context or not completed else "observed"
+        ),
+        "claim_support": "unscored",
+        "answer_outcome": (
+            "unknown"
+            if failure
+            else "no_evidence_abstention"
+            if answer.startswith("No retrieved sources were available for this answer")
+            else "citation_abstention"
+            if answer.startswith(
+                "I could not produce an answer with verifiable source identifiers"
+            )
+            else "unscored"
+        ),
+        "provider_outcomes": provider_outcomes,
+        "provider_outcomes_status": "observed" if provider_outcomes else "unknown",
+        "provider_failure_observed": any(
+            outcome["status"] in {"failed", "timeout"} for outcome in provider_outcomes
+        )
+        if provider_outcomes
+        else None,
+        "admitted_tool_calls": tool_call_count,
         "tool_calls": tool_calls,
         "usage": None,
         "cost_status": "usage_unavailable",
@@ -287,8 +451,10 @@ async def run_comparison(
     checkpoint: Callable[[Sequence[Mapping[str, Any]]], None] | None = None,
     stop_on_failure: bool = False,
     generation_model: str | None = None,
+    run_id: str | None = None,
 ) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
+    run_id = run_id or uuid4().hex
     for frame in frames[:limit]:
         for repetition in range(repetitions):
             pair_id = f"{frame.case_id}:{repetition + 1}"
@@ -300,6 +466,14 @@ async def run_comparison(
             arms: dict[str, dict[str, Any]] = {}
             for arm in order:
                 base = {
+                    "schema_version": "2",
+                    "started_at": datetime.now(UTC).isoformat(),
+                    "run_id": run_id,
+                    "attempt_id": hashlib.sha256(
+                        json.dumps(
+                            [run_id, frame.case_id, repetition + 1, arm]
+                        ).encode()
+                    ).hexdigest(),
                     "pair_id": pair_id,
                     "case_id": frame.case_id,
                     "arm": arm,
@@ -316,7 +490,14 @@ async def run_comparison(
                     base.update(status="invalid_case", failure_class="missing_question")
                     arms[arm] = base
                     continue
-                service = service_factory(arm)
+                try:
+                    service = service_factory(arm)
+                except Exception:
+                    base.update(
+                        status="failed", failure_class="service_initialization_failed"
+                    )
+                    arms[arm] = base
+                    continue
                 recorder = getattr(service, "_comparison_decision_recorder", None)
                 if arm == "with_decisions" and recorder is None:
                     base.update(
@@ -340,15 +521,14 @@ async def run_comparison(
                         "fallback_reason"
                     )
                     base["decision_call_count_valid"] = recorder.call_count == 1
-                    if arm == "with_decisions" and recorder.call_count != 1:
-                        base.update(
-                            status="failed",
-                            failure_class="decision_call_count_violation",
-                        )
                 else:
                     base["decision_request_count"] = 0
                     base["decision_attempted"] = False
                     base["decision_call_count_valid"] = arm == "no_decisions"
+                if arm == "with_decisions" and not base["decision_call_count_valid"]:
+                    base.update(
+                        status="failed", failure_class="decision_call_count_violation"
+                    )
                 arms[arm] = base
             off, active = arms[ARMS[0]], arms[ARMS[1]]
             equivalence = normalized_em(off.get("answer"), active.get("answer"))
@@ -373,12 +553,8 @@ async def run_comparison(
                     if contained is False
                     else "uncertain"
                 )
-                record["needs_human_review"] = record[
-                    "status"
-                ] != "completed" or record["gold_match_label"] in {
-                    "non_match_proxy",
-                    "uncertain",
-                }
+                # Reference text can occur in an incorrect or unsupported answer.
+                record["needs_human_review"] = True
                 records.append(record)
             if checkpoint is not None:
                 checkpoint(records)
@@ -390,16 +566,12 @@ async def run_comparison(
 
 
 def _live_decision_call(
-    model: str, api_key_env: str, *, timeout_seconds: float | None = None
+    model: str, *, timeout_seconds: float | None = None
 ) -> DecisionCall:
     configured_key = get_settings().decisions_api_key
-    api_key = os.environ.get(api_key_env) or (
-        configured_key.get_secret_value() if configured_key is not None else None
-    )
+    api_key = configured_key.get_secret_value() if configured_key is not None else None
     if not api_key:
-        raise SystemExit(
-            f"--live requires {api_key_env} or the configured Decisions API key"
-        )
+        raise SystemExit("--live requires the configured Decisions API key")
 
     timeout_seconds = (
         get_settings().decisions_timeout_seconds
@@ -461,32 +633,22 @@ class _RecordingDecisionProvider:
 
 def _build_service_factory(
     model: str,
-    api_key_env: str,
     *,
     generation_model: str,
-    generation_api_key_env: str | None = None,
 ) -> ServiceFactory:
-    from pydantic import SecretStr
-
     configured = get_settings()
-    generation_key_name = generation_api_key_env or api_key_env
-    generation_key = os.environ.get(generation_key_name)
-    if not generation_key:
-        raise SystemExit(f"--live requires generation credential {generation_key_name}")
+    if not configured.openai_api_key:
+        raise SystemExit("--live requires the project .env OpenAI API key")
     decision_call = _live_decision_call(
-        model, api_key_env, timeout_seconds=configured.decisions_timeout_seconds
+        model, timeout_seconds=configured.decisions_timeout_seconds
     )
-    supplied_api_key = os.environ.get(api_key_env)
 
     def factory(mode: str) -> AgentService:
         updates: dict[str, Any] = {
             "decisions_mode": "active" if mode == "with_decisions" else "off",
             "decisions_model": model,
             "openai_model": generation_model,
-            "openai_api_key": SecretStr(generation_key),
         }
-        if supplied_api_key:
-            updates["decisions_api_key"] = SecretStr(supplied_api_key)
         settings: AppSettings = configured.model_copy(update=updates)
         recorder = (
             _RecordingDecisionProvider(decision_call)
@@ -507,6 +669,64 @@ def pair_summaries(records: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]
         pair = pairs.setdefault(str(record["pair_id"]), {"pair_id": record["pair_id"]})
         pair[str(record["arm"])] = dict(record)
     return list(pairs.values())
+
+
+def _drift_summary(
+    records: Sequence[Mapping[str, Any]], *, k: int = 5
+) -> dict[str, Any]:
+    """Compare repeated results within each case and arm; overlap is not quality."""
+    groups: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
+    for record in records:
+        groups.setdefault(
+            (str(record.get("case_id")), str(record.get("arm"))), []
+        ).append(record)
+    observed: list[float] = []
+    unknown_identity = empty_empty = one_empty = missing = 0
+    for group in groups.values():
+        for left_index, left in enumerate(group):
+            for right in group[left_index + 1 :]:
+                if (
+                    left.get("status") != "completed"
+                    or right.get("status") != "completed"
+                    or left.get("retrieved_context_status") in {"incomplete", "unknown"}
+                    or right.get("retrieved_context_status")
+                    in {"incomplete", "unknown"}
+                ):
+                    missing += 1
+                    continue
+                left_sources, right_sources = (
+                    left.get("citations", [])[:k],
+                    right.get("citations", [])[:k],
+                )
+                if not left_sources and not right_sources:
+                    empty_empty += 1
+                    continue
+                if not left_sources or not right_sources:
+                    one_empty += 1
+                    continue
+                if any(
+                    not source.get("identity")
+                    for source in left_sources + right_sources
+                ):
+                    unknown_identity += 1
+                    continue
+                a = {source["identity"] for source in left_sources}
+                b = {source["identity"] for source in right_sources}
+                observed.append(len(a & b) / len(a | b))
+    return {
+        "k": k,
+        "eligible_pairs": len(observed),
+        "mean_jaccard": sum(observed) / len(observed) if observed else None,
+        "empty_empty_pairs": empty_empty,
+        "one_empty_pairs": one_empty,
+        "unknown_identity_pairs": unknown_identity,
+        "missing_or_failed_pairs": missing,
+        "interpretation": (
+            "source-set drift only; not retrieval or answer quality; "
+            "identifiers are extracted from metadata or canonical URLs and "
+            "are not independently verified"
+        ),
+    }
 
 
 def summarize_records(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -553,8 +773,52 @@ def summarize_records(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             record.get("status") == "completed" for record in records
         ),
         "citation_absent_records": sum(
-            not record.get("citations_present") for record in records
+            record.get("status") == "completed" and not record.get("citations_present")
+            for record in records
         ),
+        "citation_presence_denominator": sum(
+            record.get("status") == "completed" for record in records
+        ),
+        "citation_presence_unknown_records": sum(
+            record.get("status") != "completed" for record in records
+        ),
+        "source_records_present": sum(
+            bool(record.get("source_records_present")) for record in records
+        ),
+        "source_records_unknown": sum(
+            record.get("source_records_present") is None for record in records
+        ),
+        "incomplete_context_records": sum(
+            record.get("retrieved_context_status") == "incomplete" for record in records
+        ),
+        "provider_failure_observed_records": sum(
+            record.get("provider_failure_observed") is True for record in records
+        ),
+        "provider_outcomes_unknown_records": sum(
+            record.get("provider_failure_observed") is None for record in records
+        ),
+        "abstention_records": sum(
+            record.get("answer_outcome")
+            in {"no_evidence_abstention", "citation_abstention"}
+            for record in records
+        ),
+        "citation_identity_valid_occurrences": sum(
+            record.get("citation_identity", {}).get("valid_occurrences", 0)
+            for record in records
+            if record.get("citation_identity_status") != "incomplete"
+        ),
+        "citation_identity_occurrences": sum(
+            record.get("citation_identity", {}).get("occurrences", 0)
+            for record in records
+            if record.get("citation_identity_status") != "incomplete"
+        ),
+        "citation_identity_unscored_records": sum(
+            not record.get("citation_identity", {}).get("occurrences", 0)
+            or record.get("citation_identity_status") == "incomplete"
+            for record in records
+        ),
+        "claim_support": "unscored",
+        "drift": _drift_summary(records),
         "normalized_arm_equivalence_em_pairs": sum(
             pair.get("no_decisions", {}).get("normalized_arm_equivalence_em") is True
             for pair in em_pairs
@@ -567,8 +831,8 @@ def summarize_records(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             for pair in pairs
         ),
         "warning": (
-            "reference metrics are strict automatic proxies only; non-match and "
-            "uncertain cases require human review. Arm equivalence is not correctness."
+            "reference metrics are strict automatic proxies only; all cases require "
+            "human review. Arm equivalence is not correctness."
         ),
     }
 
@@ -586,9 +850,7 @@ def _parser() -> argparse.ArgumentParser:
         default="gpt-4.1-mini",
         help="Exact direct OpenAI generation model",
     )
-    parser.add_argument("--generation-api-key-env", default=None)
     parser.add_argument("--output-dir", type=Path, default=None)
-    parser.add_argument("--api-key-env", default="OPENAI_API_KEY")
     parser.add_argument(
         "--live", action="store_true", help="run billable Decisions and agent inference"
     )
@@ -610,6 +872,18 @@ async def _main_async(args: argparse.Namespace) -> int:
         repetitions=args.repetitions,
         limit=args.limit,
         generation_model=args.generation_model,
+    )
+    manifest["run_id"] = uuid4().hex
+    settings = get_settings()
+    manifest["retrieval"].update(
+        configured_providers=settings.query_kit_provider_ids,
+        timeout_seconds=settings.query_kit_timeout_seconds,
+        cache_mode="disabled by default graph SearchTool",
+    )
+    manifest["openai_timeout_seconds"] = settings.openai_timeout_seconds
+    manifest["decisions_timeout_seconds"] = settings.decisions_timeout_seconds
+    manifest["requested_attempts"] = (
+        len(frames[: args.limit]) * args.repetitions * len(ARMS)
     )
     (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     if not args.live:
@@ -635,9 +909,7 @@ async def _main_async(args: argparse.Namespace) -> int:
         frames,
         service_factory=_build_service_factory(
             args.model,
-            args.api_key_env,
             generation_model=args.generation_model,
-            generation_api_key_env=args.generation_api_key_env,
         ),
         decision_call=None,
         model=args.model,
@@ -646,6 +918,7 @@ async def _main_async(args: argparse.Namespace) -> int:
         checkpoint=checkpoint,
         stop_on_failure=True,
         generation_model=args.generation_model,
+        run_id=manifest["run_id"],
     )
     (output_dir / "records.jsonl").write_text(
         "".join(json.dumps(record, ensure_ascii=False) + "\n" for record in records)
@@ -657,15 +930,17 @@ async def _main_async(args: argparse.Namespace) -> int:
         )
     )
     summary = summarize_records(records)
+    summary["requested_attempts"] = manifest["requested_attempts"]
+    summary["unrun_attempts"] = max(0, manifest["requested_attempts"] - len(records))
     (output_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps({"output_dir": str(output_dir), **summary}))
-    return 1 if any(record.get("status") == "failed" for record in records) else 0
+    return 1 if any(record.get("status") != "completed" for record in records) else 0
 
 
 def main() -> int:
     try:
         return asyncio.run(_main_async(_parser().parse_args()))
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, ValueError) as exc:
         print(json.dumps({"error": str(exc), "live_calls": False}))
         return 2
 
