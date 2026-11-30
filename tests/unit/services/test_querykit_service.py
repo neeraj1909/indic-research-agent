@@ -88,16 +88,17 @@ async def test_querykit_service_returns_empty_for_blank_query() -> None:
 @pytest.mark.asyncio
 async def test_querykit_service_retries_all_providers_individually() -> None:
     provider_calls = []
+    attempts = {}
 
     def provider_factory(provider_ids, *, timeout, environ):
         provider_calls.append(provider_ids)
         return provider_ids
 
     async def search_function(query, providers, *, limit, since_year, provider_timeout):
-        if providers == ["all"]:
-            raise ProviderSearchError("all", "combined search failed")
-        if providers == ["semantic-scholar"]:
-            raise ProviderSearchError("semantic-scholar", "provider failed")
+        provider = providers[0]
+        attempts[provider] = attempts.get(provider, 0) + 1
+        if attempts[provider] == 1:
+            raise ProviderSearchError(provider, "provider failed")
         if providers == ["pubmed"]:
             return [
                 FakeQueryKitResult(
@@ -117,17 +118,13 @@ async def test_querykit_service_retries_all_providers_individually() -> None:
 
     results = await service.search("indic hate speech", limit=2)
 
-    assert provider_calls[:4] == [
-        ["all"],
-        ["semantic-scholar"],
-        ["semantic-scholar-web"],
-        ["pubmed"],
-    ]
+    assert provider_calls[0] == ["pubmed", "arxiv-web", "openreview", "acl"]
+    assert ["pubmed"] in provider_calls[1:]
     assert results[0].title == "Fallback paper"
 
 
 @pytest.mark.asyncio
-async def test_querykit_service_times_out_and_returns_empty_results() -> None:
+async def test_querykit_service_propagates_timeout() -> None:
     def provider_factory(provider_ids, *, timeout, environ):
         return provider_ids
 
@@ -147,7 +144,8 @@ async def test_querykit_service_times_out_and_returns_empty_results() -> None:
         search_function=search_function,
     )
 
-    assert await service.search("indic ocr", limit=1) == []
+    with pytest.raises(TimeoutError):
+        await service.search("indic ocr", limit=1)
 
 
 @pytest.mark.asyncio
@@ -218,7 +216,7 @@ async def test_querykit_service_normalizes_llm_supplied_provider_aliases() -> No
         limit=2,
     )
 
-    assert provider_calls[0] == ["semantic-scholar", "arxiv-web"]
+    assert provider_calls[0] == ["arxiv-web"]
 
 
 @pytest.mark.asyncio
@@ -343,27 +341,128 @@ async def test_querykit_service_sets_provider_failure_span_attributes(
 
     async def search_function(query, providers, *, limit, since_year, provider_timeout):
         raise ProviderSearchError(
-            "semantic-scholar",
+            "pubmed",
             "rate limited by upstream provider (HTTP 429)",
             network_failure=True,
         )
 
     service = QueryKitService(
         AppSettings(
-            query_kit_providers="semantic-scholar",
+            query_kit_providers="pubmed",
             query_kit_timeout_seconds=5,
         ),
         provider_factory=provider_factory,
         search_function=search_function,
     )
 
-    await service.search("Hindi OCR", limit=1, since_year=2020)
+    with pytest.raises(ProviderSearchError):
+        await service.search("Hindi OCR", limit=1, since_year=2020)
 
     assert any(
         attrs.get("query_kit.status") == "error"
-        and attrs.get("query_kit.provider") == "semantic-scholar"
+        and attrs.get("query_kit.provider") == "pubmed"
         and attrs.get("query_kit.failure_category") == "rate_limit"
         and attrs.get("query_kit.http_status") == 429
         and attrs.get("query_kit.result_count") == 0
         for attrs in captured
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "requested",
+    [
+        None,
+        ["all"],
+        ["semantic-scholar"],
+        ["semantic-scholar-web"],
+        ["s2", "pubmed"],
+        ["semantic_scholar", "arxiv"],
+    ],
+)
+async def test_semantic_scholar_never_reaches_provider_factory(requested):
+    seen = []
+
+    def factory(ids, *, timeout, environ):
+        seen.extend(ids)
+        return ids
+
+    async def search(query, providers, *, limit, since_year, provider_timeout):
+        return []
+
+    service = QueryKitService(
+        AppSettings(
+            query_kit_providers="semantic-scholar,semantic-scholar-web,pubmed,arxiv-web"
+        ),
+        provider_factory=factory,
+        search_function=search,
+    )
+    await service.search("Hindi OCR", providers=requested)
+    assert seen
+    assert "all" not in seen
+    assert not any("semantic" in item for item in seen)
+
+
+@pytest.mark.asyncio
+async def test_semantic_scholar_excluded_from_all_fallback_attempts():
+    factory_calls = []
+    search_calls = []
+    attempts = {}
+
+    def factory(ids, *, timeout, environ):
+        factory_calls.append(list(ids))
+        return ids
+
+    async def search(query, providers, *, limit, since_year, provider_timeout):
+        provider = providers[0]
+        search_calls.append(provider)
+        attempts[provider] = attempts.get(provider, 0) + 1
+        if attempts[provider] == 1:
+            raise ProviderSearchError(provider, "temporary failure")
+        return [
+            FakeQueryKitResult(
+                title="Recovered", url="https://example.test/1", source=provider
+            )
+        ]
+
+    service = QueryKitService(
+        AppSettings(_env_file=None, query_kit_providers="pubmed,arxiv-web"),
+        provider_factory=factory,
+        search_function=search,
+    )
+    results = await service.search(
+        "Hindi OCR", providers=["semantic_scholar", "s2", "pubmed", "arxiv"]
+    )
+
+    assert results[0].title == "Recovered"
+    assert factory_calls[0] == ["pubmed", "arxiv-web"]
+    assert ["pubmed"] in factory_calls[1:]
+    assert all(
+        provider in {"pubmed", "arxiv-web"} for ids in factory_calls for provider in ids
+    )
+    assert all(provider in {"pubmed", "arxiv-web"} for provider in search_calls)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fail_one", [False, True])
+async def test_empty_search_distinguishes_provider_failure(fail_one: bool) -> None:
+    def factory(ids, *, timeout, environ):
+        return ids
+
+    async def search(query, providers, *, limit, since_year, provider_timeout):
+        if fail_one and providers[0] == "openreview":
+            raise ProviderSearchError("openreview", "unavailable")
+        return []
+
+    service = QueryKitService(
+        AppSettings(
+            query_kit_providers="pubmed,openreview", query_kit_timeout_seconds=5
+        ),
+        provider_factory=factory,
+        search_function=search,
+    )
+    if fail_one:
+        with pytest.raises(ProviderSearchError):
+            await service.search("research")
+    else:
+        assert await service.search("research") == []

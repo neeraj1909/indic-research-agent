@@ -28,8 +28,6 @@ ProviderFactory = Callable[..., Sequence[Any]]
 SearchFunction = Callable[..., Awaitable[Sequence[Any]]]
 logger = logging.getLogger(__name__)
 FALLBACK_PROVIDER_IDS = (
-    "semantic-scholar",
-    "semantic-scholar-web",
     "pubmed",
     "arxiv-web",
     "arxiv",
@@ -165,18 +163,15 @@ class QueryKitService:
                     f"{timeout_seconds:.0f}s ({elapsed_ms:.0f} ms elapsed)."
                 ),
             )
-            return []
-        except ProviderSearchError as exc:
+            raise
+        except ProviderSearchError:
             elapsed_ms = (time.perf_counter() - start) * 1000
-            logger.warning("query-kit search failed: %s", exc)
+            logger.warning("query-kit search failed")
             _progress(
                 "Query-kit search failed",
-                (
-                    f"{exc}. Continuing without public-provider results "
-                    f"after {elapsed_ms:.0f} ms."
-                ),
+                (f"Public-provider search failed after {elapsed_ms:.0f} ms."),
             )
-            return []
+            raise
         elapsed_ms = (time.perf_counter() - start) * 1000
         logger.info(
             "query-kit.search.end query=%r raw_results=%s elapsed_ms=%.0f",
@@ -234,8 +229,10 @@ class QueryKitService:
             )
 
         raw_results: list[Any] = []
+        failures = False
         for provider_id in fallback_provider_ids:
             if _remaining_seconds(deadline) <= 0:
+                failures = True
                 _progress(
                     "Query-kit fallback budget exhausted",
                     (
@@ -255,14 +252,17 @@ class QueryKitService:
             except TimeoutError:
                 raise
             except ProviderSearchError as exc:
+                failures = True
                 logger.warning(
                     "query-kit provider failed provider=%s: %s", provider_id, exc
                 )
-                _progress("Query-kit provider failed", f"provider={provider_id}: {exc}")
+                _progress("Query-kit provider failed", f"provider={provider_id}")
                 continue
             raw_results.extend(provider_results)
             if len(raw_results) >= limit:
                 break
+        if failures and not raw_results:
+            raise ProviderSearchError("all", "provider search failed without results")
         return raw_results[:limit]
 
     async def _search_provider_ids(
@@ -375,7 +375,7 @@ class QueryKitService:
                 f"failures={len(failures)}; elapsed={elapsed_ms:.0f} ms"
             ),
         )
-        if not provider_result_sets and failures:
+        if not results and failures:
             raise ProviderSearchError("all", "; ".join(failures))
         return results
 
@@ -682,7 +682,11 @@ def _normalize_provider_ids(
         normalized = " ".join(str(provider_id).strip().casefold().split())
         normalized = PROVIDER_ALIASES.get(normalized, normalized.replace("_", "-"))
         if normalized == "all":
-            return ["all"]
+            return list(
+                dict.fromkeys(
+                    PROVIDER_ALIASES.get(item, item) for item in FALLBACK_PROVIDER_IDS
+                )
+            )
         if normalized not in KNOWN_PROVIDER_IDS:
             logger.warning(
                 "query-kit.provider.ignored_unknown provider=%s", provider_id
@@ -691,7 +695,7 @@ def _normalize_provider_ids(
         if normalized not in resolved:
             resolved.append(normalized)
     if resolved or list(provider_ids) == list(default_provider_ids):
-        return resolved or ["all"]
+        return resolved or ["pubmed", "arxiv-web"]
     return _normalize_provider_ids(
         default_provider_ids,
         default_provider_ids=default_provider_ids,
