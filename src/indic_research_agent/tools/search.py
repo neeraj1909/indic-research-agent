@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import logging
+import math
 import time
+from urllib.parse import urlsplit
+
+from pydantic import ValidationError
 
 from indic_research_agent.services.cache_service import CacheService
 from indic_research_agent.services.phoenix_tracing import set_span_output, trace_span
@@ -33,15 +37,16 @@ class SearchTool:
         search_summary = _search_summary(input_data)
         if self._cache_service is not None:
             cached = await self._cache_service.get_json("tool.search", cache_payload)
-            if cached is not None:
+            if isinstance(cached, list):
+                results = _normalize_results(cached, input_data.top_k)
                 emit_agent_progress(
                     label="Search cache hit",
                     detail=(
-                        f"{search_summary}; returned {len(cached)} cached result(s)."
+                        f"{search_summary}; returned {len(results)} cached result(s)."
                     ),
                     step_type="retrieval",
                 )
-                return [ToolSearchResult.model_validate(item) for item in cached]
+                return results
 
         logger.info("search.tool.start %s", search_summary)
         emit_agent_progress(
@@ -109,21 +114,18 @@ class SearchTool:
                                 len(results),
                             )
                             break
-                set_span_output(
-                    research_span,
-                    [_search_result_trace_payload(result) for result in results],
-                )
+                tool_results = _normalize_results(results, input_data.top_k)
+                set_span_output(research_span, [r.model_dump() for r in tool_results])
         except Exception as exc:
-            logger.warning("search.querykit_failed", exc_info=True)
+            logger.warning("search.querykit_failed error_type=%s", type(exc).__name__)
             emit_agent_progress(
                 label="Search: public research failed",
                 detail=(
-                    f"{type(exc).__name__}: {_truncate(str(exc), 240)}. "
-                    "Continuing without public-provider results."
+                    f"{type(exc).__name__}. Unable to complete public-provider search."
                 ),
                 step_type="retrieval",
             )
-            results = []
+            raise RuntimeError("public-provider search failed") from None
 
         elapsed_ms = (time.perf_counter() - start) * 1000
         logger.info(
@@ -137,10 +139,6 @@ class SearchTool:
             detail=f"{len(results)} result(s) in {elapsed_ms:.0f} ms.",
             step_type="retrieval",
         )
-        tool_results = [
-            _to_tool_result(result, citation_id=f"S{index}")
-            for index, result in enumerate(results[: input_data.top_k], start=1)
-        ]
         logger.info("search.tool.end results=%s %s", len(tool_results), search_summary)
         emit_agent_progress(
             label="Search complete",
@@ -157,19 +155,82 @@ class SearchTool:
         return tool_results
 
 
-def _to_tool_result(result: SearchResult, *, citation_id: str) -> ToolSearchResult:
-    metadata = dict(result.metadata)
-    metadata["citation_id"] = citation_id
-    return ToolSearchResult(
-        document_id=result.document_id,
-        chunk_id=result.chunk_id,
-        score=result.score,
-        title=result.title,
-        source=result.source,
-        snippet=result.snippet,
-        citation_id=citation_id,
-        metadata=metadata,
-    )
+def _normalize_results(results: list, limit: int) -> list[ToolSearchResult]:
+    normalized: list[ToolSearchResult] = []
+    for raw in results[:100]:
+        try:
+            item = ToolSearchResult.model_validate(
+                vars(raw) if isinstance(raw, SearchResult) else raw
+            )
+            if (
+                not math.isfinite(item.score)
+                or not item.document_id.strip()
+                or not item.chunk_id.strip()
+                or len(item.document_id) > 500
+                or len(item.chunk_id) > 500
+            ):
+                continue
+            source = _safe_url(item.source)
+            metadata = {}
+            for key in ("result_type", "provider", "venue"):
+                value = item.metadata.get(key)
+                if isinstance(value, str):
+                    metadata[key] = _safe_text(value, 200)
+            for key in ("authors", "providers"):
+                value = item.metadata.get(key)
+                if isinstance(value, list):
+                    metadata[key] = [
+                        _safe_text(v, 200) for v in value[:30] if isinstance(v, str)
+                    ]
+            for key in ("year", "since_year"):
+                value = item.metadata.get(key)
+                if isinstance(value, int) and not isinstance(value, bool):
+                    metadata[key] = value
+            if source:
+                metadata["url"] = source
+            citation_id = f"S{len(normalized) + 1}"
+            metadata["citation_id"] = citation_id
+            normalized.append(
+                item.model_copy(
+                    update={
+                        "title": _safe_text(item.title, 500) if item.title else None,
+                        "source": source,
+                        "snippet": _safe_text(item.snippet, 8000),
+                        "citation_id": citation_id,
+                        "metadata": metadata,
+                    }
+                )
+            )
+            if len(normalized) == limit:
+                break
+        except (ValidationError, TypeError, ValueError):
+            logger.warning("search.invalid_result")
+    return normalized
+
+
+def _safe_text(value: str, limit: int) -> str:
+    return "".join(c for c in value[:limit] if ord(c) >= 32 or c in "\n\t")
+
+
+def _safe_url(value: str | None) -> str | None:
+    if (
+        not value
+        or len(value) > 2048
+        or any(c.isspace() or ord(c) < 32 or c == "\\" for c in value)
+    ):
+        return None
+    try:
+        parsed = urlsplit(value)
+        if (
+            parsed.scheme.lower() in {"http", "https"}
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+        ):
+            return value
+    except ValueError:
+        pass
+    return None
 
 
 def _search_summary(input_data: SearchToolInput) -> str:
@@ -206,19 +267,6 @@ def _provider_friendly_queries(query: str) -> list[str]:
         if "devanagari" in lower_query and "ocr" in lower_query:
             add("Devanagari OCR dataset")
     return fallbacks[:3]
-
-
-def _search_result_trace_payload(result: SearchResult) -> dict[str, object]:
-    return {
-        "document_id": result.document_id,
-        "chunk_id": result.chunk_id,
-        "title": result.title,
-        "source": result.source,
-        "score": result.score,
-        "snippet": result.snippet,
-        "citation_id": getattr(result, "citation_id", None),
-        "metadata": dict(result.metadata),
-    }
 
 
 def _quote(value: str) -> str:

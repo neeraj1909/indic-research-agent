@@ -110,9 +110,116 @@ async def test_search_tool_retries_public_search_with_provider_friendly_query() 
 
 
 @pytest.mark.asyncio
-async def test_search_tool_returns_no_results_when_querykit_fails() -> None:
+async def test_search_tool_reports_failure_when_querykit_fails() -> None:
     tool = SearchTool(FailingQueryKitService())
 
-    results = await tool.run(SearchToolInput(query="Hindi OCR"))
+    with pytest.raises(RuntimeError, match="public-provider search failed"):
+        await tool.run(SearchToolInput(query="Hindi OCR"))
 
-    assert results == []
+
+def test_search_query_boundaries_preserve_multilingual_input() -> None:
+    assert SearchToolInput(query="  हिंदी OCR  ").query == "हिंदी OCR"
+    for query in ("  ", "x" * 2001):
+        with pytest.raises(ValidationError):
+            SearchToolInput(query=query)
+
+
+@pytest.mark.asyncio
+async def test_search_sanitizes_provider_results_and_skips_malformed_items() -> None:
+    class UntrustedService:
+        async def search(self, *args, **kwargs):
+            return [
+                SearchResult(
+                    document_id="bad", chunk_id="x", score=float("nan"), snippet="bad"
+                ),
+                SearchResult(
+                    document_id="safe",
+                    chunk_id="abstract",
+                    score=1.0,
+                    title="t" * 1000,
+                    source="javascript:alert(1)",
+                    snippet="s" * 20000,
+                    metadata={
+                        "url": "javascript:alert(1)",
+                        "provider": "arxiv",
+                        "secret": "do not expose",
+                        "authors": ["a" * 1000] * 100,
+                    },
+                ),
+            ]
+
+    results = await SearchTool(UntrustedService()).run(
+        SearchToolInput(query="research")
+    )
+
+    assert len(results) == 1
+    assert results[0].source is None
+    assert "url" not in results[0].metadata
+    assert "secret" not in results[0].metadata
+    assert len(results[0].title) <= 500
+    assert len(results[0].snippet) <= 8000
+    assert len(results[0].metadata["authors"]) <= 30
+    assert len(results[0].metadata["authors"][0]) <= 200
+    assert results[0].citation_id == "S1"
+
+
+@pytest.mark.asyncio
+async def test_failed_search_is_not_cached() -> None:
+    class Cache:
+        def __init__(self):
+            self.values = []
+
+        async def get_json(self, *args):
+            return None
+
+        async def set_json(self, *args, **kwargs):
+            self.values.append(args)
+
+    cache = Cache()
+    with pytest.raises(RuntimeError, match="public-provider search failed"):
+        await SearchTool(FailingQueryKitService(), cache).run(
+            SearchToolInput(query="research")
+        )
+    assert cache.values == []
+
+
+@pytest.mark.asyncio
+async def test_cached_results_also_obey_result_guards() -> None:
+    class Cache:
+        async def get_json(self, *args):
+            return [
+                {"document_id": "invalid"},
+                {
+                    "document_id": "cached",
+                    "chunk_id": "abstract",
+                    "score": 1,
+                    "title": "Cached",
+                    "source": "https://user:password@example.test/paper",
+                    "snippet": "Abstract",
+                    "metadata": {"url": "javascript:alert(1)"},
+                },
+            ]
+
+    service = FakeQueryKitService()
+    results = await SearchTool(service, Cache()).run(SearchToolInput(query="research"))
+    assert service.calls == []
+    assert len(results) == 1
+    assert results[0].source is None
+    assert "url" not in results[0].metadata
+    assert results[0].citation_id == "S1"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("cached", [42, True, "invalid", {"bad": "data"}])
+async def test_malformed_cache_payload_is_ignored(cached) -> None:
+    class Cache:
+        async def get_json(self, *args):
+            return cached
+
+        async def set_json(self, *args, **kwargs):
+            pass
+
+    service = FakeQueryKitService()
+    results = await SearchTool(service, Cache()).run(SearchToolInput(query="research"))
+    assert service.calls == ["research"]
+    assert results[0].document_id == "query-kit:1"
