@@ -10,7 +10,6 @@ from uuid import uuid4
 
 from langchain_core.messages import (
     AIMessage,
-    AIMessageChunk,
     BaseMessage,
     HumanMessage,
     SystemMessage,
@@ -52,6 +51,7 @@ from indic_research_agent.services.querykit_service import QueryKitService
 from indic_research_agent.tools.search import SearchTool
 
 logger = logging.getLogger(__name__)
+MAX_QUESTION_CHARS = 16_000
 
 
 @dataclass(frozen=True)
@@ -130,6 +130,10 @@ class AgentService:
 
         if not question.strip():
             raise ValueError("question is required")
+        if len(question) > MAX_QUESTION_CHARS:
+            raise ValueError(
+                f"question must be at most {MAX_QUESTION_CHARS} characters"
+            )
 
         history_list = list(history or [])
         should_persist = self._persist_queries if persist is None else persist
@@ -276,10 +280,6 @@ class AgentService:
                                     event=event,
                                 )
                         yield event
-                    elif mode == "messages":
-                        token = _token_from_message_payload(payload)
-                        if token:
-                            yield AgentToken(text=token)
                     elif mode == "updates":
                         _merge_update_state(collected_state, payload)
 
@@ -302,12 +302,18 @@ class AgentService:
                 )
                 if should_persist and query_id is not None:
                     await self._record_response(query_id=query_id, event=completed)
+                # Model chunks may contain text rejected by graph guardrails.
+                # Release only the finalized answer; progress remains streaming.
+                if completed.answer:
+                    yield AgentToken(text=completed.answer)
                 yield completed
             except Exception as exc:
                 logger.exception("agent.stream.failed")
                 record_span_exception(run_span, exc)
                 set_span_output(run_span, {"error": str(exc)})
-                yield AgentFailed(message=str(exc))
+                yield AgentFailed(
+                    message="The research request failed. Please try again."
+                )
             finally:
                 force_flush_traces()
 
@@ -389,7 +395,7 @@ class AgentService:
             )
             async for chunk in self._graph.astream(
                 input_state,
-                stream_mode=["updates", "messages", "custom"],
+                stream_mode=["updates", "custom"],
                 version="v2",
                 config=graph_config,
             ):
@@ -449,7 +455,7 @@ class AgentService:
 
 def create_default_graph(settings: AppSettings | None = None):
     settings = settings or get_settings()
-    search_tool = SearchTool(QueryKitService())
+    search_tool = SearchTool(QueryKitService(settings))
     return build_agent_graph(
         create_chat_model(settings),
         search_tool=search_tool,
@@ -553,26 +559,6 @@ def _event_from_custom_payload(payload: Any) -> AgentStreamEvent | None:
             step_type=str(payload.get("step_type") or "run"),  # type: ignore[arg-type]
         )
     return AgentProgress(label=event_name or "Agent progress", detail=str(payload))
-
-
-def _token_from_message_payload(payload: Any) -> str:
-    message = payload[0] if isinstance(payload, tuple) and payload else payload
-    if not isinstance(message, AIMessage | AIMessageChunk):
-        return ""
-    if getattr(message, "tool_calls", None):
-        return ""
-    content = getattr(message, "content", None)
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        parts: list[str] = []
-        for item in content:
-            if isinstance(item, str):
-                parts.append(item)
-            elif isinstance(item, Mapping) and isinstance(item.get("text"), str):
-                parts.append(item["text"])
-        return "".join(parts)
-    return ""
 
 
 def _merge_update_state(state: dict[str, Any], update: Any) -> None:

@@ -98,8 +98,7 @@ async def test_stream_answer_emits_ordered_progress_tokens_and_completion() -> N
     assert [
         getattr(event, "text", None) for event in events if hasattr(event, "text")
     ] == [
-        "Hindi OCR ",
-        "works.",
+        "Hindi OCR works.",
     ]
     completed = events[-1]
     assert isinstance(completed, AgentCompleted)
@@ -123,7 +122,7 @@ async def test_answer_collects_final_completion_from_stream() -> None:
 
 
 def test_default_graph_uses_injected_settings(monkeypatch) -> None:
-    settings = AppSettings(_env_file=None, litellm_model="injected/model")
+    settings = AppSettings(_env_file=None, openai_model="injected-model")
     seen: dict[str, object] = {}
     sentinel_model = object()
     sentinel_graph = object()
@@ -153,7 +152,7 @@ def test_default_graph_uses_injected_settings(monkeypatch) -> None:
 
 
 def test_default_graph_without_settings_uses_global_settings(monkeypatch) -> None:
-    settings = AppSettings(_env_file=None, litellm_model="default/model")
+    settings = AppSettings(_env_file=None, openai_model="default-model")
     seen: dict[str, object] = {}
 
     monkeypatch.setattr(agent_service_module, "get_settings", lambda: settings)
@@ -172,3 +171,67 @@ def test_default_graph_without_settings_uses_global_settings(monkeypatch) -> Non
 
     assert graph is seen["model"]
     assert seen["settings"] is settings
+
+
+@pytest.mark.asyncio
+async def test_default_graph_uses_injected_provider_settings_at_factory(monkeypatch):
+    settings = AppSettings(
+        _env_file=None, query_kit_providers="arxiv-web", query_kit_timeout_seconds=7
+    )
+    seen = {}
+    monkeypatch.setattr(agent_service_module, "create_chat_model", lambda _: object())
+    monkeypatch.setattr(
+        agent_service_module,
+        "build_agent_graph",
+        lambda model, *, search_tool: search_tool,
+    )
+    tool = agent_service_module.create_default_graph(settings)
+
+    def factory(ids, *, timeout, environ):
+        seen["ids"] = ids
+        seen["timeout"] = timeout
+        return ids
+
+    async def search(query, providers, *, limit, since_year, provider_timeout):
+        return []
+
+    tool._querykit_service._provider_factory = factory
+    tool._querykit_service._search_function = search
+    await tool._querykit_service.search("Hindi OCR")
+    assert seen["ids"] == ["arxiv-web"]
+    assert seen["timeout"] == pytest.approx(7, abs=0.1)
+
+
+@pytest.mark.asyncio
+async def test_stream_never_emits_unvalidated_model_chunks() -> None:
+    class RejectedStreamingGraph:
+        async def astream(self, input_state, **kwargs):
+            yield ("messages", (AIMessage(content="Invented claim [S99]"), {}))
+            yield ("updates", {"llm": {"final_answer": "Safe fallback"}})
+
+    events = [
+        event
+        async for event in AgentService(RejectedStreamingGraph()).stream_answer("Hi")
+    ]
+    tokens = [event.text for event in events if hasattr(event, "text")]
+    assert tokens == ["Safe fallback"]
+    assert events[-1].answer == "Safe fallback"
+
+
+@pytest.mark.asyncio
+async def test_question_size_guard_runs_before_graph_invocation() -> None:
+    service = AgentService(FakeStreamingGraph())
+    with pytest.raises(ValueError, match="at most"):
+        await service.answer("x" * (agent_service_module.MAX_QUESTION_CHARS + 1))
+
+
+@pytest.mark.asyncio
+async def test_failure_does_not_expose_exception_details() -> None:
+    class FailedGraph:
+        async def astream(self, input_state, **kwargs):
+            raise RuntimeError("secret-token private.example")
+            yield  # pragma: no cover
+
+    events = [event async for event in AgentService(FailedGraph()).stream_answer("Hi")]
+    assert "secret-token" not in events[-1].message
+    assert "private.example" not in events[-1].message
