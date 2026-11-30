@@ -23,6 +23,28 @@ class AppSettings(BaseSettings):
         populate_by_name=True,
     )
 
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls,
+        init_settings,
+        env_settings,
+        dotenv_settings,
+        file_secret_settings,
+    ):
+        def environment_without_openai_key():
+            values = env_settings()
+            values.pop("OPENAI_API_KEY", None)
+            values.pop("openai_api_key", None)
+            return values
+
+        return (
+            init_settings,
+            environment_without_openai_key,
+            dotenv_settings,
+            file_secret_settings,
+        )
+
     app_name: str = "indic-research-agent"
     environment: str = "development"
     log_level: str = "INFO"
@@ -37,15 +59,6 @@ class AppSettings(BaseSettings):
     openai_max_tokens: int | None = 1200
     openai_streaming: bool = True
 
-    litellm_model: str = "openai/gpt-4o-mini"
-    litellm_custom_llm_provider: str | None = None
-    litellm_api_key: SecretStr | None = None
-    litellm_api_base: str | None = None
-    litellm_temperature: float = 0.2
-    litellm_timeout_seconds: float = 30.0
-    litellm_max_tokens: int | None = 1200
-    litellm_streaming: bool = True
-
     decisions_mode: Literal["off", "shadow", "active"] = "off"
     decisions_model: str = "gpt-6-luna"
     decisions_api_key: SecretStr | None = Field(
@@ -57,9 +70,7 @@ class AppSettings(BaseSettings):
     decisions_timeout_seconds: float = Field(default=5.0, gt=0, le=10)
     decisions_max_concurrency: int = Field(default=1, gt=0, le=8)
 
-    query_kit_providers: str = Field(
-        default="semantic-scholar,semantic-scholar-web,pubmed,arxiv-web"
-    )
+    query_kit_providers: str = Field(default="pubmed,arxiv-web")
     query_kit_timeout_seconds: float = 30.0
 
     phoenix_enabled: bool = False
@@ -133,19 +144,6 @@ class AppSettings(BaseSettings):
             for provider in self.query_kit_providers.split(",")
             if provider.strip()
         ] or ["all"]
-
-    @property
-    def masked_litellm_config(self) -> dict[str, object]:
-        return {
-            "model": self.litellm_model,
-            "custom_llm_provider": self.litellm_custom_llm_provider,
-            "has_api_base": self.litellm_api_base is not None,
-            "has_api_key": self.litellm_api_key is not None,
-            "temperature": self.litellm_temperature,
-            "timeout_seconds": self.litellm_timeout_seconds,
-            "max_tokens": self.litellm_max_tokens,
-            "streaming": self.litellm_streaming,
-        }
 
     @property
     def masked_decisions_config(self) -> dict[str, object]:

@@ -35,8 +35,7 @@ def test_openai_key_alias_handles_explicit_fields_and_defaults(monkeypatch) -> N
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     empty = AppSettings(_env_file=None, openai_api_key=None, decisions_api_key=None)
     assert empty.openai_api_key is None and empty.decisions_api_key is None
-    monkeypatch.setenv("OPENAI_API_KEY", "synthetic-key")
-    settings = AppSettings(_env_file=None)
+    settings = AppSettings(_env_file=None, openai_api_key=SecretStr("synthetic-key"))
     assert settings.openai_api_key == SecretStr("synthetic-key")
     assert settings.decisions_api_key == SecretStr("synthetic-key")
     explicit = AppSettings(
@@ -46,3 +45,15 @@ def test_openai_key_alias_handles_explicit_fields_and_defaults(monkeypatch) -> N
     )
     assert explicit.openai_api_key == SecretStr("generation")
     assert explicit.decisions_api_key == SecretStr("decision")
+
+
+def test_openai_key_uses_project_dotenv_not_inherited_environment(
+    monkeypatch, tmp_path
+) -> None:
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("OPENAI_API_KEY=project-key\n")
+    monkeypatch.setenv("OPENAI_API_KEY", "stale-key")
+    settings = AppSettings(_env_file=dotenv)
+    assert settings.openai_api_key == SecretStr("project-key")
+    assert settings.decisions_api_key == SecretStr("project-key")
+    assert AppSettings(_env_file=None).openai_api_key is None
