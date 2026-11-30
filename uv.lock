@@ -210,7 +210,7 @@ wheels = [
 
 [[package]]
 name = "arize-phoenix-evals"
-version = "3.1.0"
+version = "2.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "jsonpath-ng" },
@@ -223,9 +223,9 @@ dependencies = [
     { name = "tqdm" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d9/8d/f35d4f43e8ac5df628950fcf828671beb4d7f670eaf27ee180071b6daba7/arize_phoenix_evals-3.1.0.tar.gz", hash = "sha256:7af3679a605ee5a111e771c6af6ab2bff22df86c45d1ffe4798d1c651e6812e7", size = 94635, upload-time = "2026-05-05T03:58:08.212Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0d/1b/ad1a3906ab333ce5bf373639e51069ec3b47be7ad0f60528d522eabff7b7/arize_phoenix_evals-2.13.0.tar.gz", hash = "sha256:b0a87ab66aabd6e7bb0982f52476cd4487996ab9e17524b205bdb4e3881d3b16", size = 125204, upload-time = "2026-04-01T01:28:15.753Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f4/1c/ae08ebc6679d026e5d58f3ef1b661a8fc9ee63a0cc238fdeaaed4223a18d/arize_phoenix_evals-3.1.0-py3-none-any.whl", hash = "sha256:e9f1aeadc48786a59acdf4da0b965004a4fdffc81a1337eb2a2ce8d0412e49df", size = 121359, upload-time = "2026-05-05T03:58:06.766Z" },
+    { url = "https://files.pythonhosted.org/packages/cd/5f/439696a5ee5b4ba40ddb77808b3eb919694631008114487ec696c9808e64/arize_phoenix_evals-2.13.0-py3-none-any.whl", hash = "sha256:db2aa81edc1d0226c3517ea55ed7fcb700c25865feb68e4c5536a9d259f5fbb2", size = 183712, upload-time = "2026-04-01T01:28:14.261Z" },
 ]
 
 [[package]]
@@ -771,6 +771,7 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "arize-phoenix" },
+    { name = "arize-phoenix-evals" },
     { name = "arize-phoenix-otel" },
     { name = "asyncpg" },
     { name = "chainlit" },
@@ -800,6 +801,7 @@ dev = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.13" },
     { name = "arize-phoenix", specifier = "==12.31.2" },
+    { name = "arize-phoenix-evals", specifier = ">=2.8,<3" },
     { name = "arize-phoenix-otel", specifier = ">=0.16.1" },
     { name = "asyncpg", specifier = ">=0.29" },
     { name = "chainlit", specifier = ">=2.0" },
