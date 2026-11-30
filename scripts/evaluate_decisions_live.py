@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -18,6 +17,7 @@ from indic_research_agent.agent.decisions_live import (
     LiveDecisionError,
     post_decision,
 )
+from indic_research_agent.config import get_settings
 
 
 def parser() -> argparse.ArgumentParser:
@@ -65,7 +65,8 @@ async def _main_async(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         case = load_case(args.cases, args.case_id)
-        api_key = os.environ.get("OPENAI_API_KEY")
+        configured_key = get_settings().decisions_api_key
+        api_key = configured_key.get_secret_value() if configured_key else None
         if not api_key:
             raise LiveDecisionError("missing_api_key")
         result, latency_ms, status_code = await post_decision(

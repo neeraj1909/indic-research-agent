@@ -1,5 +1,10 @@
 # Decisions evaluation results
 
+> Historical note: references below to the earlier LiteLLM configuration
+> describe the evaluation at the time it was written. Current generation and
+> Decisions use the direct OpenAI API and the project `.env` credential; see
+> the current README for configuration.
+
 This is a local shadow-evaluation harness, not an actual Decisions or model-quality result. It never reads app configuration or credentials, creates a network client, calls LiteLLM, or contacts a provider. The baseline is the `legacy` passthrough route; it is not an observed set of existing model decisions.
 
 ## Current application semantics
@@ -79,15 +84,13 @@ uv run python scripts/evaluate_agent_comparison.py \
   --limit 20 \
   --repetitions 1 \
   --model gpt-6-luna \
-  --api-key-env OPENAI_API_KEY \
   --output-dir tmp/decisions-live/comparison
 ```
 
-Credentials must be provided through an untracked `.env` or process-local
-environment; use `DECISIONS_API_KEY`/`OPENAI_API_KEY` for Decisions and the
-configured LiteLLM/native provider credential for generation. Do not print,
-commit, or report secret values. `--live` is the only switch that enables the
-paired calls; `--limit 20 --repetitions 1` is the documented bounded run.
+Current credential and model configuration is described in the
+[configuration guide](../guide/configuration.md). Do not print, commit, or
+report secret values. `--live` enables paid paired calls; choose the case count
+and repetitions deliberately.
 
 ### Paired-live result status
 
@@ -115,24 +118,9 @@ and billing status are unknown. An earlier bounded attempt also had 1 pair and
 Decisions `fallback`/`legacy`, with no usage or proxies. The attempts are not
 combined into a quality score.
 
-The exact safe process-local launch used for the corrected run was:
-
-```bash
-env -u OPENAI_API_KEY -u DECISIONS_API_KEY -u LITELLM_API_KEY \
-  -u LITELLM_API_BASE -u LITELLM_MODEL -u LITELLM_CUSTOM_LLM_PROVIDER \
-  LITELLM_MODEL=openai/gpt-6-luna LITELLM_CUSTOM_LLM_PROVIDER=openai \
-  LITELLM_API_BASE= LITELLM_TEMPERATURE=0.2 LITELLM_MAX_TOKENS=1200 \
-  LITELLM_TIMEOUT_SECONDS=30 LITELLM_STREAMING=true \
-  DECISIONS_MODEL=gpt-6-luna DECISIONS_MODE=active \
-  uv run --env-file .env python scripts/evaluate_agent_comparison.py \
-    --live --frames data/evaluations/frames --limit 20 --repetitions 1 \
-    --model gpt-6-luna --api-key-env OPENAI_API_KEY \
-    --output-dir tmp/decisions-live/compare-corrected
-```
-
-This launch loaded dotenv values only into the child process, removed inherited
-credential/provider overrides, and did not print or modify `.env`. Do not retry
-this bounded comparison merely to obtain a score.
+That historical launch used process-local environment overrides and a now
+removed CLI option. For a current runnable command, use the live example above
+and the [evaluation guide](../guide/evaluation.md).
 
 This is an English-only, nonrepresentative 20-case source-order slice, and the
 live retrieval evidence is not frozen. The one-pair smoke cannot support broad
@@ -146,7 +134,7 @@ above is preserved existing auth-failure evidence and was not rerun. The
 completed setup and 20-case dataset must not be described as a completed
 20-case comparison: only one pair ran, and both generation arms failed.
 
-### Current generation blocker and next step
+### Historical generation blocker at the time of this run
 
 Both paired generation arms failed with sanitized `agent_failed`. A separate
 diagnostic that used the project key explicitly on the native generation route
@@ -155,7 +143,7 @@ supplied `litellm_api_key` reaches the native OpenAI client and Authorization
 header; it does not prove real-key validity, provider acceptance, or a root
 cause, and it does not support a source fix.
 
-The current sanitized environment audit found nonempty project `.env`
+The historical sanitized environment audit found nonempty project `.env`
 generation settings (`LITELLM_API_KEY`, `LITELLM_API_BASE`, and
 `LITELLM_MODEL`) plus `OPENAI_API_KEY`. `DECISIONS_API_KEY` is optional because
 the supported `OPENAI_API_KEY` alias satisfies it; an existing process
