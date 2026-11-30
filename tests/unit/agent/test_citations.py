@@ -95,3 +95,20 @@ def test_deep_copy_isolates_nested_metadata() -> None:
     assigned[0].metadata["nested"]["tags"].append("changed")  # type: ignore[index]
 
     assert cached.metadata == {"nested": {"tags": ["original"]}}
+
+
+def test_citation_ids_from_answer_includes_grouped_and_invalid_ids() -> None:
+    from indic_research_agent.agent.citations import citation_ids_from_answer
+
+    assert citation_ids_from_answer("[S1] [S1, S999] [S0] S3") == [
+        "S1",
+        "S1",
+        "S999",
+        "S0",
+    ]
+
+
+def test_citation_parser_scope_excludes_non_numeric_labels() -> None:
+    from indic_research_agent.agent.citations import citation_ids_from_answer
+
+    assert citation_ids_from_answer("[S1] [Sx]") == ["S1"]

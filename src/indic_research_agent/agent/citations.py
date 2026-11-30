@@ -9,6 +9,37 @@ from collections.abc import Iterable
 from indic_research_agent.tools.schemas import ToolSearchResult
 
 _CITATION_ID = re.compile(r"^S([1-9][0-9]*)$")
+_BRACKETED_TEXT = re.compile(r"\[([^\[\]]+)\]")
+_CITATION_REFERENCE = re.compile(r"\bS[0-9]+\b")
+
+
+def citation_ids_from_answer(answer: str) -> list[str]:
+    """Return bracketed S+digits IDs in order, including invalid numeric IDs.
+
+    Non-numeric labels (such as ``[Sx]``) are outside this structural grammar.
+    """
+    return [
+        reference
+        for bracketed in _BRACKETED_TEXT.findall(answer)
+        for reference in _CITATION_REFERENCE.findall(bracketed)
+    ]
+
+
+def has_malformed_citation(answer: str) -> bool:
+    """Detect malformed citation groups without treating prose labels as citations.
+
+    This recognizes numeric citation groups and single-letter typos such as Sx;
+    it cannot reliably distinguish every possible malformed label from prose.
+    """
+    for group in _BRACKETED_TEXT.findall(answer):
+        parts = re.split(r"\s*[,;]\s*|\s+", group.strip())
+        looks_like_citation = any(_CITATION_REFERENCE.fullmatch(part) for part in parts)
+        looks_like_citation |= bool(re.fullmatch(r"S[a-z]", group.strip()))
+        if looks_like_citation and any(
+            not _CITATION_ID.fullmatch(part) for part in parts
+        ):
+            return True
+    return False
 
 
 def assign_run_citations(

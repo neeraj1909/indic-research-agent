@@ -38,7 +38,7 @@ class FakeToolCallingModel:
                     }
                 ],
             )
-        return AIMessage(content="Public research search works with evidence.")
+        return AIMessage(content="Public research search works with evidence. [S1]")
 
 
 class BudgetExhaustionModel:
@@ -208,7 +208,7 @@ async def test_graph_executes_public_search_then_final_answer(
     assert model.bound_tools is not None
     assert [tool.name for tool in model.bound_tools] == ["search"]
     assert model.calls == 2
-    assert result["final_answer"] == "Public research search works with evidence."
+    assert result["final_answer"] == "Public research search works with evidence. [S1]"
     assert result["tool_call_count"] == 1
     assert len(result["retrieved_context"]) == 1
     search_payload = json.loads(result["retrieved_context"][0])
@@ -338,7 +338,7 @@ async def test_graph_reports_invalid_tool_and_args_without_raising() -> None:
     ]
     assert "unknown tool" in tool_messages[0].content
     assert "invalid arguments" in tool_messages[1].content
-    assert result["final_answer"] == "Final answer after tool errors."
+    assert "No retrieved sources" in result["final_answer"]
 
 
 @pytest.mark.asyncio
@@ -409,18 +409,12 @@ async def test_graph_rejects_unknown_excess_call_after_valid_search() -> None:
 
 
 @pytest.mark.asyncio
-async def test_graph_sanitizes_runtime_search_errors(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+async def test_graph_sanitizes_runtime_search_errors() -> None:
     model = BatchToolCallingModel(
         [{"name": "search", "args": {"query": "fails"}, "id": "call-fails"}]
     )
     search_tool = SearchTool(FailingQueryKitService())
 
-    async def fail_at_graph_boundary(_validated_args):
-        raise RuntimeError("secret-token https://private.example/api")
-
-    monkeypatch.setattr(search_tool, "run", fail_at_graph_boundary)
     graph = build_agent_graph(
         model,
         search_tool=search_tool,
@@ -435,6 +429,7 @@ async def test_graph_sanitizes_runtime_search_errors(
         message for message in result["messages"] if message.type == "tool"
     )
     assert "invocation failed" in tool_message.content
+    assert "Tool call failed" in tool_message.content
     assert "secret-token" not in tool_message.content
     assert "private.example" not in tool_message.content
 
@@ -471,3 +466,88 @@ async def test_graph_assigns_unique_citations_across_searches() -> None:
         "S1",
         "S2",
     ]
+
+
+@pytest.mark.parametrize(
+    ("answer", "expected"),
+    [
+        ("A claim [S99]", "could not produce"),
+        ("A claim with no citation", "could not produce"),
+        ("A claim [S1] and another [S99]", "could not produce"),
+        ("A claim [S1] and another [S1, S999]", "could not produce"),
+        ("A claim [S1] and another [S0]", "could not produce"),
+        ("A claim [S1] and another [S01]", "could not produce"),
+        ("A claim [S1, Sx]", "could not produce"),
+        ("A claim [S1, not-a-citation]", "could not produce"),
+        ("A claim [S1] and another [Sx]", "could not produce"),
+        ("A claim [S1] Sources: https://invented.test/paper", "could not produce"),
+        ("A claim [S1] Sources: https://example.test/research", "A claim [S1]"),
+        (
+            "A claim [S1] Sources: [paper](https://example.test/research).",
+            "A claim [S1]",
+        ),
+        ("[Study] A claim [S1]", "[Study] A claim [S1]"),
+        ("A claim [S1]", "A claim [S1]"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_graph_checks_citation_ids_after_search(answer, expected) -> None:
+    class Model(FakeToolCallingModel):
+        async def ainvoke(self, messages):
+            if self.calls == 0:
+                return await super().ainvoke(messages)
+            self.calls += 1
+            return AIMessage(content=answer)
+
+    graph = build_agent_graph(Model(), search_tool=SearchTool(FakeQueryKitService()))
+    result = await graph.ainvoke(
+        {"messages": [], "tool_call_count": 0, "retrieved_context": []}
+    )
+    assert expected in result["final_answer"]
+    assert result["messages"][-1].content == result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_graph_returns_no_evidence_after_empty_search() -> None:
+    class EmptySearch:
+        async def search(self, *args, **kwargs):
+            return []
+
+    graph = build_agent_graph(
+        FakeToolCallingModel(), search_tool=SearchTool(EmptySearch())
+    )
+    result = await graph.ainvoke(
+        {"messages": [], "tool_call_count": 0, "retrieved_context": []}
+    )
+    assert "No retrieved sources" in result["final_answer"]
+    assert "Sources: none retrieved" in result["final_answer"]
+
+
+@pytest.mark.asyncio
+async def test_graph_keeps_uncited_conversation_without_search() -> None:
+    class ConversationalModel:
+        async def ainvoke(self, messages):
+            return AIMessage(content="Hello! How can I help?")
+
+    graph = build_agent_graph(
+        ConversationalModel(), search_tool=SearchTool(FakeQueryKitService())
+    )
+    result = await graph.ainvoke(
+        {"messages": [], "tool_call_count": 0, "retrieved_context": []}
+    )
+    assert result["final_answer"] == "Hello! How can I help?"
+
+
+@pytest.mark.asyncio
+async def test_graph_keeps_links_in_conversation_without_search() -> None:
+    class ConversationalModel:
+        async def ainvoke(self, messages):
+            return AIMessage(content="See https://example.test/help for help.")
+
+    graph = build_agent_graph(
+        ConversationalModel(), search_tool=SearchTool(FakeQueryKitService())
+    )
+    result = await graph.ainvoke(
+        {"messages": [], "tool_call_count": 0, "retrieved_context": []}
+    )
+    assert result["final_answer"] == "See https://example.test/help for help."

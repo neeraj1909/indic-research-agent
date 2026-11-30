@@ -33,7 +33,7 @@ class StreamingFakeModel:
                     }
                 ],
             )
-        return AIMessage(content="Public research works with streaming progress.")
+        return AIMessage(content="Public research works with streaming progress. [S1]")
 
 
 class FakeQueryKitService:
@@ -79,4 +79,4 @@ async def test_graph_astream_emits_custom_progress_events() -> None:
     assert "agent.tool.start" in event_names
     assert "agent.tool.end" in event_names
     assert "agent.answer.finalized" in event_names
-    assert final_answer == "Public research works with streaming progress."
+    assert final_answer == "Public research works with streaming progress. [S1]"

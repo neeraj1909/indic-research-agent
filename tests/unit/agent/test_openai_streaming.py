@@ -59,13 +59,14 @@ def test_stream_parser_collects_tool_call_chunks() -> None:
     ]
 
 
-def test_factory_uses_direct_openai_and_ignores_proxy_settings() -> None:
+def test_factory_uses_direct_openai_and_ignores_proxy_settings(monkeypatch) -> None:
+    monkeypatch.setenv("LITELLM_API_KEY", "other-key")
+    monkeypatch.setenv("LITELLM_API_BASE", "https://proxy.example.test/v1")
+    monkeypatch.setenv("LITELLM_MODEL", "proxy-model")
     model = create_chat_model(
         AppSettings(
             _env_file=None,
             openai_api_key=SecretStr("test-key"),
-            litellm_api_key=SecretStr("other-key"),
-            litellm_api_base="https://proxy.example.test/v1",
         )
     )
     assert isinstance(model, OpenAICompatibleStreamingChatModel)
@@ -107,13 +108,10 @@ async def test_direct_generation_http_boundary_is_pinned_and_single_attempt(
     assert requests[0].headers["Authorization"] == "Bearer test-key"
 
 
-def test_missing_openai_key_rejects_legacy_proxy_key():
+def test_missing_openai_key_rejects_legacy_proxy_key(monkeypatch):
+    monkeypatch.setenv("LITELLM_API_KEY", "proxy")
     with pytest.raises(ValueError, match="OPENAI_API_KEY"):
-        create_chat_model(
-            AppSettings(
-                _env_file=None, openai_api_key=None, litellm_api_key=SecretStr("proxy")
-            )
-        )
+        create_chat_model(AppSettings(_env_file=None, openai_api_key=None))
 
 
 def test_truncated_stream_is_not_success():

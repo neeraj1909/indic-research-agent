@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from typing import Any
 
@@ -20,7 +21,11 @@ from langgraph.config import get_stream_writer
 from langgraph.graph import END, START, StateGraph
 from pydantic import ValidationError
 
-from indic_research_agent.agent.citations import assign_run_citations
+from indic_research_agent.agent.citations import (
+    assign_run_citations,
+    citation_ids_from_answer,
+    has_malformed_citation,
+)
 from indic_research_agent.agent.prompts import (
     PROMPT_VERSION,
     SYSTEM_PROMPT,
@@ -38,6 +43,57 @@ from indic_research_agent.tools.schemas import SearchToolInput
 from indic_research_agent.tools.search import SearchTool
 
 logger = logging.getLogger(__name__)
+
+_NO_EVIDENCE_ANSWER = (
+    "No retrieved sources were available for this answer. "
+    "The search may have returned no results or encountered an error; "
+    "try a different query or check provider availability.\n\n"
+    "Sources: none retrieved"
+)
+_INVALID_CITATIONS_ANSWER = (
+    "I could not produce an answer with verifiable source identifiers and links from "
+    "the retrieved results. Please retry the search or inspect the sources."
+)
+
+
+def _guard_research_answer(answer: str, retrieved_context: list[str]) -> str:
+    """Check IDs and URLs structurally; this cannot establish claim support."""
+    allowed: set[str] = set()
+    allowed_urls: set[str] = set()
+    for payload in retrieved_context:
+        try:
+            items = json.loads(payload)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(items, list):
+            continue
+        for item in items:
+            if isinstance(item, dict):
+                citation_id = item.get("citation_id")
+                if isinstance(citation_id, str) and re.fullmatch(
+                    r"S[1-9][0-9]*", citation_id
+                ):
+                    allowed.add(citation_id)
+                    source = item.get("source")
+                    if isinstance(source, str) and source.startswith(
+                        ("http://", "https://")
+                    ):
+                        allowed_urls.add(source)
+    if not allowed:
+        return _NO_EVIDENCE_ANSWER
+    references = set(citation_ids_from_answer(answer))
+    urls = {
+        match.rstrip(".,;:!?")
+        for match in re.findall(r'https?://[^\s<>\[\](){\}"\']+', answer)
+    }
+    if (
+        not references
+        or not references.issubset(allowed)
+        or has_malformed_citation(answer)
+        or not urls.issubset(allowed_urls)
+    ):
+        return _INVALID_CITATIONS_ANSWER
+    return answer
 
 
 def build_agent_graph(
@@ -139,6 +195,11 @@ def build_agent_graph(
             final_answer = _message_content(response).strip()
             if not final_answer:
                 final_answer = _fallback_answer(state.get("retrieved_context", []))
+            if tool_call_count:
+                final_answer = _guard_research_answer(
+                    final_answer, state.get("retrieved_context", [])
+                )
+            if final_answer != _message_content(response):
                 response = AIMessage(content=final_answer)
                 update["messages"] = [response]
             update["final_answer"] = final_answer
@@ -201,7 +262,7 @@ def build_agent_graph(
                                 result = await search_tool.run(validated_args)
                             except Exception:
                                 error = "search invocation failed"
-                                payload = _tool_error_payload(error)
+                                payload = f"Tool call failed: {error}"
                                 set_span_output(tool_span, {"error": error})
                             else:
                                 result = assign_run_citations(result, retrieved_context)
