@@ -58,3 +58,9 @@ def test_append_exchange_adds_user_and_assistant_turns() -> None:
         ChatTurn(role="user", content="follow up"),
         ChatTurn(role="assistant", content="second answer"),
     ]
+
+
+def test_cap_history_never_admits_oversized_newest_turn() -> None:
+    history = [ChatTurn(role="user", content="x" * 21)]
+    assert cap_history(history, max_chars=20) == []
+    assert cap_history(history, max_turns=0) == []

@@ -62,9 +62,11 @@ def cap_history(
 
     capped: list[ChatTurn] = []
     chars = 0
+    if max_turns <= 0 or max_chars <= 0:
+        return []
     for turn in reversed(history[-max_turns:]):
         turn_chars = len(turn.content)
-        if capped and chars + turn_chars > max_chars:
+        if chars + turn_chars > max_chars:
             break
         capped.append(turn)
         chars += turn_chars
