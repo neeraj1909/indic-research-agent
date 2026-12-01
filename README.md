@@ -33,7 +33,7 @@ Research questions about Indic languages and India-focused datasets, methods, an
 - search public research providers through `query-kit`;
 - call a typed search tool from a LangGraph agent;
 - synthesize source-backed answers with the direct OpenAI generation model;
-- show live progress and streamed output in Chainlit; and
+- show live progress and the finalized answer in Chainlit; and
 - persist chat history, audit metadata, and cache entries for local development.
 
 The current application is a public-provider research assistant. It does not claim to search a local document corpus when no ingestion or local retrieval pipeline is configured.
@@ -45,7 +45,7 @@ The current application is a public-provider research assistant. It does not cla
 | Indic/India research | The system prompt specializes the agent for Indic-language and India-focused research questions. |
 | Public research search | `query-kit` providers are called through `QueryKitService` and the typed `search` tool. |
 | Answer synthesis | The direct OpenAI chat adapter is orchestrated through LangGraph; generation defaults to `gpt-4.1-mini`. |
-| Progress and streaming | Chainlit renders one live progress row and streams answer tokens when the selected model emits chunks. |
+| Progress and answers | Chainlit renders one live progress row and displays the finalized answer after validation. |
 | Authentication | Local password authentication is provided by Chainlit through `AuthService`. |
 | Chat history | Chainlit history is stored in PostgreSQL under the `chainlit` schema. |
 | App audit data | Queries, tool calls, responses, and cache metadata are stored in the public application schema. |
@@ -61,7 +61,7 @@ The runtime path is intentionally narrow and testable:
 3. LangGraph calls the typed public-research `search` tool when evidence is needed.
 4. `QueryKitService` queries the configured public providers and normalizes their results.
 5. The model synthesizes an answer with source identifiers and evidence boundaries.
-6. Chainlit renders progress, streamed output, and the completed answer.
+6. Chainlit renders live progress and the finalized answer.
 7. PostgreSQL and Redis retain the configured history, audit, and cache state.
 
 `query-kit` is the project retrieval boundary for the current app. The project policy remains keyword/BM25-first and explicitly avoids embeddings and vector databases.
@@ -78,7 +78,7 @@ Browser
   -> direct OpenAI generation (gpt-4.1-mini)
   -> typed public-research search tool
   -> query-kit providers
-  -> streamed answer and progress events
+  -> live progress events and finalized answer
   -> PostgreSQL history/audit + Redis cache
 ```
 
@@ -115,7 +115,7 @@ public research provider.
 ### Surrounding service boundaries
 
 - Chainlit callbacks call `ChatController`, which delegates to
-  `AgentService` for framework-neutral graph events and answer streaming.
+  `AgentService` for framework-neutral graph events and finalized answers.
 - The `tools` node invokes `SearchTool`, which uses `QueryKitService` to query
   configured public research providers and normalize results.
 - PostgreSQL stores Chainlit history and application audit rows; Redis stores
@@ -143,12 +143,23 @@ uv sync
 cp .env.example .env
 ```
 
-Edit `.env` before starting the application: set `OPENAI_API_KEY` privately and replace the development authentication secret for any non-local deployment. An `OPENAI_API_KEY` already exported in the shell takes precedence over the `.env` value; remove or update a stale shell value if authentication fails.
+Edit `.env` before starting the application: set `OPENAI_API_KEY` privately and replace the development authentication secret for any non-local deployment. The project reads this key from `.env` and ignores an inherited `OPENAI_API_KEY` so an old shell value cannot override it.
 
 ### 2. Start the full stack with Docker
 
 ```bash
-docker compose up --build
+CHAINLIT_DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/indic_research_agent docker compose up --build
+```
+
+The override uses the Compose PostgreSQL hostname. The `.env.example` value
+uses `localhost` for running the app on the host; inside the app container,
+`localhost` refers to that container instead.
+
+If the inherited proxy prevents access to GHCR, retry the build with proxy
+variables removed for that command only (when direct registry access is allowed):
+
+```bash
+env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy docker compose build app
 ```
 
 Then open [http://localhost:8000](http://localhost:8000).
@@ -194,10 +205,10 @@ The complete configuration template is in [`.env.example`](.env.example). The mo
 The default provider set is:
 
 ```text
-semantic-scholar,semantic-scholar-web,pubmed,arxiv-web
+pubmed,arxiv-web
 ```
 
-Provider-specific availability, quotas, and credentials can vary. The app continues with partial public results when a provider times out or fails where the adapter can safely do so.
+Semantic Scholar and Semantic Scholar Web are disabled in this application, including when configured explicitly or through `all`. Provider-specific availability, quotas, and credentials can vary. The app continues with partial public results when a provider times out or fails where the adapter can safely do so.
 
 ### Authorized browser cookie synchronization
 
@@ -229,7 +240,9 @@ Find sources on Marathi legal text classification.
 Create a research brief on Indic-language evaluation benchmarks.
 ```
 
-During a run, the UI shows one progress status row for request receipt, model calls, search-tool activity, and final synthesis. The row is removed when the run succeeds or fails. If the model returns incremental chunks, answer text streams into the message; otherwise the completed answer is rendered at the end.
+During a run, the UI shows one progress status row for request receipt, model calls, search-tool activity, and final synthesis. The row is removed when the run succeeds or fails. The research graph holds answer text until it is finalized and checked, then displays it in one chunk; progress remains live.
+
+After a search tool call, the graph checks recognized bracketed source identifiers against the retrieved results and returns a fallback when there is no usable evidence or the identifiers are missing or invalid. Inputs and tool calls are also bounded, and the model is instructed to treat retrieved text as untrusted. These checks do not establish that a source supports a claim or guarantee protection against prompt injection.
 
 Optional Chainlit uploads may be accepted by the UI configuration, but this application version does not ingest uploads into a searchable local corpus.
 
@@ -268,10 +281,10 @@ help classify a request as `research`, `clarify`, `supplied_text`, or
 | Generation | Defaults to `gpt-4.1-mini` at `https://api.openai.com/v1/chat/completions`, including the active `supplied_text` transformation path. |
 | Decisions | Uses `gpt-6-luna` at `https://api.openai.com/v1/decisions`; mode defaults to `off`. Application `shadow`/`active` modes and opt-in evaluator CLIs share the direct transport. |
 | Transport isolation | Both transports receive an explicit OpenAI key, ignore inherited proxy/base-URL settings, disable redirects, and make no automatic retries. LiteLLM is not called by these application or comparison paths; the configured LiteLLM generation route initiated an unexpected device authorization flow during validation. |
-| Evidence limit | Endpoint access, controlled-response tests, and offline replay do not establish a successful 20-case paired run or improved answer quality. Consult each run's artifacts. |
+| Evidence limit | A 20-case paired run completed; its automatic proxies and unresolved human review do not establish improved answer quality. Consult the results below and each run's artifacts. |
 
-The existing `LITELLM_*` settings remain accepted as legacy configuration, but
-these direct generation/Decisions paths do not use them. `OPENAI_BASE_URL`
+Legacy `LITELLM_*` settings are no longer application settings and do not affect
+the direct generation/Decisions paths. `OPENAI_BASE_URL`
 does not redirect either transport. Generation and Decisions are separate
 operations: the routing endpoint does not generate answers or search arguments.
 Retrieval remains keyword/BM25-first through `query-kit` (`query_cli`).
@@ -351,6 +364,12 @@ and reports the official Apache-2.0 license. See the [FRAMES dataset card](https
 [pinned source TSV](https://huggingface.co/datasets/google/frames-benchmark/resolve/58d9fb6330f3ab1316d1eca12e5e8ef23dcc22ef/test.tsv),
 and the [local slice provenance](data/evaluations/frames/README.md).
 
+For scholarly-specific offline graph and tool-trajectory checks, reviewed-label
+scoring, and a repeated-live evaluation protocol, see the
+[scholarly evaluation plan](docs/evaluations/scholarly-evaluation-plan.md).
+Synthetic and model-assisted examples are labeled as such; they do not establish
+independently reviewed answer quality.
+
 This is an English-only, Wikipedia-grounded, nonrepresentative 20-row slice. It
 is not evidence of broad Indic-language quality, and the current providers may
 not retrieve the referenced Wikipedia evidence. Live retrieval is therefore
@@ -373,7 +392,7 @@ uv run python scripts/evaluate_agent_comparison.py \
 ```
 
 Run a bounded live pair only after authorizing the provider calls and setting
-`OPENAI_API_KEY` privately in the environment or untracked `.env`. Both arms use
+`OPENAI_API_KEY` privately in the untracked project `.env`. Both arms use
 `gpt-4.1-mini` for generation; only the routing-decision mode differs. The active
 arm adds one `gpt-6-luna` Decisions attempt per valid case. Public retrieval uses
 `query-kit`; no LiteLLM or local model is used.
@@ -385,8 +404,6 @@ PHOENIX_ENABLED=false uv run --env-file .env python scripts/evaluate_agent_compa
   --limit 1 --repetitions 1 \
   --model gpt-6-luna \
   --generation-model gpt-4.1-mini \
-  --api-key-env OPENAI_API_KEY \
-  --generation-api-key-env OPENAI_API_KEY \
   --output-dir tmp/decisions-live/direct-openai-one-pair
 ```
 
@@ -439,18 +456,12 @@ DECISIONS_MODE=off
 DECISIONS_MODEL=gpt-6-luna
 DECISIONS_TIMEOUT_SECONDS=5.0
 DECISIONS_MAX_CONCURRENCY=1
-QUERY_KIT_PROVIDERS=semantic-scholar,semantic-scholar-web,pubmed,arxiv-web
+QUERY_KIT_PROVIDERS=pubmed,arxiv-web
 ```
 
-Set `OPENAI_API_KEY` privately; never paste it into commands, reports, or issue
-trackers. The application reads this key for both direct transports. The paired
-CLI can select credential variable names with `--api-key-env` and
-`--generation-api-key-env`; its explicit `--generation-model` selects generation
-independently of `--model`, which selects Decisions. Existing process variables
-can override `.env` values. `DECISIONS_API_KEY` and legacy proxy credentials are
-not the current application's credential contract.
+Set `OPENAI_API_KEY` privately in the project `.env`; never paste it into commands, reports, or issue trackers. The application ignores the inherited variable of the same name. Decisions defaults to this key but can use an explicitly configured `INDIC_DECISIONS_API_KEY`. The paired CLI uses the configured credentials; `--generation-model` selects generation independently of `--model`, which selects Decisions.
 
-Docker Compose forwards `OPENAI_API_KEY`, the `OPENAI_*` generation settings,
+Docker Compose mounts the project `.env` read-only and forwards the `OPENAI_*` generation settings,
 and the `DECISIONS_*` routing settings. Its defaults match the local application:
 `gpt-4.1-mini` generation and Decisions mode `off`. Rebuild/recreate the app
 container after changing its configuration; a local code edit does not prove
@@ -471,11 +482,9 @@ neither endpoint success nor offline replay is a paired quality result.
 ### One-case live CLI (explicit opt-in)
 
 The documented Decisions model is exactly `gpt-6-luna`. To run exactly one
-valid fixture case, provide the `OPENAI_API_KEY` environment prerequisite at
-runtime. Do not commit or print its value:
+valid fixture case, set `OPENAI_API_KEY` in the project `.env`. Do not commit or print its value:
 
 ```bash
-export OPENAI_API_KEY
 uv run python scripts/evaluate_decisions_live.py \
   --live \
   --case-id dev-en-18 \
@@ -511,20 +520,16 @@ timeout 60 uv run pytest -m unit --no-cov
 
 ### Integration tests
 
-Integration tests require PostgreSQL and Redis:
-
-```bash
-docker compose up -d postgres redis
-uv run pytest -m integration
-```
+Integration tests require PostgreSQL and Redis. **Their fixtures drop tables
+and flush a Redis database.** Use disposable, isolated services and the
+[safe integration-test instructions](docs/guide/getting-started.md); do not
+point these tests at development or production data.
 
 ### End-to-end tests
 
-Start the app first, then run:
-
-```bash
-uv run pytest -m e2e
-```
+Follow the [isolated end-to-end instructions](docs/guide/getting-started.md#integration-and-end-to-end-tests-use-disposable-data-stores).
+The HTTP test otherwise defaults to `localhost:8000`, which may be an
+unrelated app; point it explicitly to an isolated test instance.
 
 ### Provider adapter probe
 
@@ -596,8 +601,14 @@ For changes affecting Chainlit, authentication, streaming, migrations, or provid
 
 ## Further documentation
 
+- [Getting started](docs/guide/getting-started.md)
+- [Architecture and request flow](docs/guide/architecture.md)
+- [Configuration and operations](docs/guide/configuration.md)
+- [Evaluation guide](docs/guide/evaluation.md)
+- [What is implemented and what remains](docs/guide/status.md)
+- [Contributor guide](docs/guide/contributing.md)
 - [Architecture notes](docs/architecture.md)
-- [Technical report](docs/technical-report.md)
+- [Historical technical report](docs/technical-report.md)
 - [Environment template](.env.example)
 - [Agent instructions](AGENTS.md)
 - [OpenAI Decisions guide](https://developers.openai.com/api/docs/guides/decisions)

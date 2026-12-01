@@ -1,8 +1,9 @@
 # Architecture
 
-`indic-research-agent` is a BM25-first research agent. The first working slice is
-designed so retrieval, tool execution, agent orchestration, and UI can be tested
-separately.
+`indic-research-agent` uses keyword-first public-provider search. BM25 is an
+allowed retrieval policy, not a local index implemented by this application.
+See the [architecture guide](guide/architecture.md) for the current request
+flow, configuration boundaries, and limitations.
 
 ## Runtime Flow
 
@@ -13,11 +14,10 @@ Chainlit UI
   -> ChatController
   -> AgentService stream events
   -> LangGraph graph
-  -> LiteLLM chat model
-  -> SearchTool / FetchTool
-  -> SearchService / QueryKitService
-  -> BM25 index / query-kit providers
-  -> Phoenix/OpenTelemetry traces for agent, LLM, tool, BM25, and query-kit spans
+  -> direct OpenAI chat model
+  -> SearchTool / QueryKitService
+  -> query-kit public providers
+  -> Phoenix/OpenTelemetry traces for agent, LLM, tool, and query-kit spans
 ```
 
 ## Module Map
@@ -29,8 +29,7 @@ Chainlit UI
 | `src/indic_research_agent/controllers/` | UI-facing workflow controllers. |
 | `src/indic_research_agent/services/` | Application orchestration, Phoenix tracing, and external service adapters. |
 | `src/indic_research_agent/agent/` | LangGraph state, prompts, model factory, graph construction. |
-| `src/indic_research_agent/tools/` | Typed Search and Fetch tool implementations. |
-| `src/indic_research_agent/retrieval/` | BM25 tokenizer, index, search contracts, and seed corpus. |
+| `src/indic_research_agent/tools/` | Typed public research search tool. |
 | `src/indic_research_agent/models/` | SQLAlchemy models, added in Phase 3. |
 | `src/indic_research_agent/repositories/` | Persistence repositories, added in Phase 3. |
 
@@ -45,20 +44,18 @@ version/hash for verification.
 The project must not use embeddings or vector databases in the initial
 implementation. Retrieval quality should be improved with:
 
-- BM25 tokenization and chunking choices.
-- Field weighting and filtering.
+- Keyword-first provider selection and query formulation.
 - Query rewriting or expansion when logged and testable.
-- Cache-aware Search and Fetch tools.
+- Cache-aware search.
 
 The direct dependency guard in `tests/unit/test_no_vector_dependencies.py`
 prevents common vector and embedding packages from being added directly.
 
 ## Current Limits
 
-- Phase 1 uses an in-memory seed corpus.
+- Local document ingestion and local document search are not implemented.
 - Query-kit public provider calls have an overall timeout budget and UI/Phoenix progress events; provider-specific retries are best-effort.
-- Fetch currently supports local chunks by `document_id` and `chunk_id`.
-- Live LiteLLM calls require provider environment variables.
+- Live generation calls require `OPENAI_API_KEY` and use the direct OpenAI API.
 - Chainlit SQLAlchemy persistence stores text messages, steps, and thread
   metadata/history in the `chainlit` Postgres schema. Binary elements/uploads
   need a storage provider and are not durable in this app yet.

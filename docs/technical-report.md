@@ -9,6 +9,15 @@
 > publication-grade evaluation. All effectiveness claims are explicitly marked
 > as measured, unmeasured, or proposed.
 
+> **Current-state note (2026-11-29):** This report describes repository revision
+> `6067cca`, not the current implementation. Generation and Decisions now call
+> OpenAI directly; the LiteLLM references below describe that earlier revision.
+> Semantic Scholar providers are now disabled in the application. For current
+> behavior and open issues, use the [status guide](guide/status.md).
+> A later 20-pair English FRAMES comparison completed, but its automatic proxies
+> do not establish answer quality and 18 pairs require human review. See the
+> [README](../README.md#direct-openai-result-2026-11-01) for current evidence.
+
 ## Abstract
 
 Indic-language research spans multiple scripts, transliteration conventions,

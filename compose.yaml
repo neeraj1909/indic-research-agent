@@ -11,7 +11,6 @@ services:
       CHAINLIT_AUTH_PASSWORD: ${CHAINLIT_AUTH_PASSWORD:-test1234}
       CHAINLIT_DATABASE_URL: ${CHAINLIT_DATABASE_URL:-postgresql+asyncpg://postgres:postgres@postgres:5432/indic_research_agent}
       CHAINLIT_DATABASE_SCHEMA: ${CHAINLIT_DATABASE_SCHEMA:-chainlit}
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
       OPENAI_TEMPERATURE: ${OPENAI_TEMPERATURE:-0.2}
       OPENAI_TIMEOUT_SECONDS: ${OPENAI_TIMEOUT_SECONDS:-30}
@@ -21,7 +20,7 @@ services:
       DECISIONS_MODEL: ${DECISIONS_MODEL:-gpt-6-luna}
       DECISIONS_TIMEOUT_SECONDS: ${DECISIONS_TIMEOUT_SECONDS:-5}
       DECISIONS_MAX_CONCURRENCY: ${DECISIONS_MAX_CONCURRENCY:-1}
-      QUERY_KIT_PROVIDERS: ${QUERY_KIT_PROVIDERS:-semantic-scholar,semantic-scholar-web,pubmed,arxiv-web}
+      QUERY_KIT_PROVIDERS: ${QUERY_KIT_PROVIDERS:-pubmed,arxiv-web}
       QUERY_KIT_TIMEOUT_SECONDS: ${QUERY_KIT_TIMEOUT_SECONDS:-30}
       QUERY_CLI_USER_AGENT: ${QUERY_CLI_USER_AGENT:-indic-research-agent/0.1 (+https://github.com/neeraj1909/indic-research-agent)}
       BROWSER_COOKIE_JAR_ENABLED: ${BROWSER_COOKIE_JAR_ENABLED:-true}
@@ -39,6 +38,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
+      - ./.env:/app/.env:ro
       - browser_cookie_data:/data/browser-cookies
     depends_on:
       postgres:
