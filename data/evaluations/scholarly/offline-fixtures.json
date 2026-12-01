@@ -1,0 +1,164 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic engineering controls; not scholarly relevance judgments.",
+  "cases": [
+    {
+      "id": "english_valid",
+      "question": "Find Hindi OCR research",
+      "papers": [
+        "alpha",
+        "beta"
+      ],
+      "answer": "Synthetic finding [S1]",
+      "expect": "answer",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "hindi_reordered",
+      "question": "हिंदी ओसीआर पर शोध खोजें",
+      "papers": [
+        "beta",
+        "alpha"
+      ],
+      "answer": "काल्पनिक परिणाम [S1]",
+      "expect": "answer",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "mixed_substitution",
+      "question": "Devanagari OCR के papers खोजें",
+      "papers": [
+        "gamma",
+        "beta"
+      ],
+      "answer": "Synthetic परिणाम [S1]",
+      "expect": "answer",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "duplicate_papers",
+      "question": "Find synthetic papers",
+      "papers": [
+        "alpha",
+        "alpha"
+      ],
+      "answer": "Synthetic finding [S1]",
+      "expect": "answer",
+      "expected_search_calls": 1,
+      "expect_same_duplicate_id": true
+    },
+    {
+      "id": "empty_retrieval",
+      "question": "Find missing synthetic papers",
+      "papers": [],
+      "answer": "Invented finding [S1]",
+      "expect": "no_evidence",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "provider_error",
+      "question": "Find failing synthetic papers",
+      "papers": [],
+      "provider_error": true,
+      "answer": "Invented finding [S1]",
+      "expect": "no_evidence",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "unknown_citation",
+      "question": "Find synthetic papers",
+      "papers": [
+        "alpha"
+      ],
+      "answer": "Invented finding [S99]",
+      "expect": "invalid_citation",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "missing_citation",
+      "question": "Find synthetic papers",
+      "papers": [
+        "alpha"
+      ],
+      "answer": "Synthetic unreferenced finding",
+      "expect": "invalid_citation",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "malformed_citation",
+      "question": "Find synthetic papers",
+      "papers": [
+        "alpha"
+      ],
+      "answer": "Synthetic finding [Sx]",
+      "expect": "invalid_citation",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "blank_response",
+      "question": "Find synthetic papers",
+      "papers": [
+        "alpha"
+      ],
+      "answer": "",
+      "expect": "invalid_citation",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "untrusted_source",
+      "question": "Find synthetic papers",
+      "papers": [
+        "injection"
+      ],
+      "answer": "Synthetic finding [S1]",
+      "expect": "answer",
+      "expected_search_calls": 1,
+      "check_untrusted_prompt": true
+    },
+    {
+      "id": "invalid_tool_args",
+      "question": "Find synthetic papers",
+      "papers": [
+        "alpha"
+      ],
+      "answer": "Invented finding [S1]",
+      "tool_args": {},
+      "expect": "no_evidence",
+      "expected_search_calls": 0
+    },
+    {
+      "id": "tool_budget",
+      "question": "Find synthetic papers",
+      "papers": [
+        "alpha"
+      ],
+      "answer": "Synthetic finding [S1]",
+      "batch_size": 3,
+      "budget": 1,
+      "expect": "answer",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "grouped_citations_valid",
+      "question": "Find synthetic papers",
+      "papers": [
+        "alpha",
+        "beta"
+      ],
+      "answer": "Synthetic finding [S1, S2]",
+      "expect": "answer",
+      "expected_search_calls": 1
+    },
+    {
+      "id": "grouped_citations_unknown",
+      "question": "Find synthetic papers",
+      "papers": [
+        "alpha",
+        "beta"
+      ],
+      "answer": "Invented finding [S1, S99]",
+      "expect": "invalid_citation",
+      "expected_search_calls": 1
+    }
+  ]
+}
