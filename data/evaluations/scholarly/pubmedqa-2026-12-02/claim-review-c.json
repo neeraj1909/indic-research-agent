@@ -1,0 +1,81 @@
+{
+  "provenance": {
+    "review_date": "2026-12-02",
+    "review_type": "model-assisted, non-human, abstract-only",
+    "source": "Direct PubMed E-utilities EFetch XML for cited PMID abstracts",
+    "scope": "One answer per case, selected cases 21–30 of the frozen sample, repetition 1; qualitative review of selected substantive findings, not exhaustive atomic-claim adjudication.",
+    "limitations": "Not independent expert review, full-text verification, medical advice, or a calibrated estimate of end-to-end accuracy. Labels compare the cited abstracts and do not establish current scientific consensus."
+  },
+  "cases": [
+    {
+      "case_id": "pubmedqa:19468282",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/19468282/",
+      "label": "qualified",
+      "rationale": "The abstract reports that a combination of sacral measures discriminated better than the binary distinction; it does not directly establish the answer’s categorical interpretation of the clinical relevance of that distinction."
+    },
+    {
+      "case_id": "pubmedqa:22656647",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/22656647/",
+      "label": "supported",
+      "rationale": "The abstract reports higher acceptance among people with greater financial assets and attenuation after adjusting for invitation procedures."
+    },
+    {
+      "case_id": "pubmedqa:20629769",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/20629769/",
+      "label": "qualified",
+      "rationale": "The abstract concludes that angioplasty service reorganization was acceptable to patients and carers. The answer’s maybe label adds uncertainty about broader clinical outcomes beyond that satisfaction study."
+    },
+    {
+      "case_id": "pubmedqa:9542484",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/9542484/",
+      "label": "supported",
+      "rationale": "The abstract reports improved midwife knowledge but no detected alteration in obstetric practice after the program."
+    },
+    {
+      "case_id": "pubmedqa:20850631",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/20850631/",
+      "label": "supported",
+      "rationale": "The abstract reports the ultrasound cutoff, differences in measurements, and reductions in fecal load after treatment."
+    },
+    {
+      "case_id": "pubmedqa:26536001",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/26536001/",
+      "label": "supported",
+      "rationale": "The abstract reports no additional predictive value of tumor sst2a immunohistochemistry compared with scintigraphy in this study."
+    },
+    {
+      "case_id": "pubmedqa:16827975",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/16827975/",
+      "label": "supported",
+      "rationale": "The abstract reports the chemotherapy survival finding for patients with performance status below 2 and greater time gained without weight loss."
+    },
+    {
+      "case_id": "pubmedqa:29112560",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/29112560/",
+      "label": "qualified",
+      "rationale": "The abstract supports the adjusted outcomes described, but it does not measure whether those benefits outweigh individual travel burden; that concluding value judgment is not established."
+    },
+    {
+      "case_id": "pubmedqa:18802997",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/18802997/",
+      "label": "supported",
+      "rationale": "The abstract reports a significant association between positive calprotectin results and relapse in ulcerative colitis and colonic Crohn’s disease."
+    },
+    {
+      "case_id": "pubmedqa:22154448",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/22154448/",
+      "label": "unsupported",
+      "rationale": "The abstract reports no spinal hematoma, meningitis, or epidural abscess and no apparent worse hemodynamic risk. It does not establish the answer’s claim of zero cases of hemodynamic instability; vasopressors were used in some patients."
+    }
+  ]
+}

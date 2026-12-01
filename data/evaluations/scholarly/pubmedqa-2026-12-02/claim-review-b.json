@@ -1,0 +1,81 @@
+{
+  "provenance": {
+    "review_date": "2026-12-02",
+    "review_type": "model-assisted, non-human, abstract-only",
+    "source": "PubMed E-utilities EFetch XML for cited PMID abstracts",
+    "scope": "One answer per case, selected cases 11–20 of the frozen sample, repetition 1; qualitative review of the main conclusion and summary, not exhaustive atomic-claim adjudication.",
+    "limitations": "Not independent expert review, full-text verification, a current clinical recommendation, or a calibrated estimate of end-to-end accuracy. The labels reflect comparison to the cited abstracts, not proof of current scientific consensus."
+  },
+  "cases": [
+    {
+      "case_id": "pubmedqa:12790890",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/12790890/",
+      "label": "supported",
+      "rationale": "The abstract describes an inconclusive finding with a possible slowly occurring apoptotic process, consistent with the answer."
+    },
+    {
+      "case_id": "pubmedqa:26708803",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/26708803/",
+      "label": "supported",
+      "rationale": "The abstract reports scrotal management and no subsequent hydrocele or hernia after mean follow-up of 7.5 years; this is observational evidence."
+    },
+    {
+      "case_id": "pubmedqa:22491528",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/22491528/",
+      "label": "supported",
+      "rationale": "The abstract reports consistency with outcomes at hospital level but not generally at the individual patient level."
+    },
+    {
+      "case_id": "pubmedqa:12380309",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/12380309/",
+      "label": "supported",
+      "rationale": "The abstract reports few childhood indications and 11 of 400 boys requiring circumcision under study criteria; this is not individual medical advice."
+    },
+    {
+      "case_id": "pubmedqa:22825590",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/22825590/",
+      "label": "supported",
+      "rationale": "The reported smoking, waist circumference, and biomarker associations and authors’ modifiable-risk conclusion appear in the abstract; observational associations alone do not prove causation."
+    },
+    {
+      "case_id": "pubmedqa:10331115",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/10331115/",
+      "label": "qualified",
+      "rationale": "The PET profile resembles atypical antipsychotics, but the abstract raises schizophrenia treatment as a possibility; the categorical opening and treatment characterization risk overstating certainty."
+    },
+    {
+      "case_id": "pubmedqa:21459725",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/21459725/",
+      "label": "qualified",
+      "rationale": "The abstract says molecular findings may not support a premalignant nature; the answer at one point implies the condition is definitively not premalignant."
+    },
+    {
+      "case_id": "pubmedqa:16872243",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/16872243/",
+      "label": "supported",
+      "rationale": "The abstract reports high sensitivity and poor specificity and concludes that the algorithms do not replace global introspection."
+    },
+    {
+      "case_id": "pubmedqa:25371231",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/25371231/",
+      "label": "supported",
+      "rationale": "The abstract reports 18 of 23 patients had deficiency and proposes supplementation tentatively; causation and treatment benefit remain unproven."
+    },
+    {
+      "case_id": "pubmedqa:16968876",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/16968876/",
+      "label": "supported",
+      "rationale": "The abstract reports that patient-reported pain and dysphagia provided independent prognostic information in a study of 391 patients with advanced NSCLC."
+    }
+  ]
+}

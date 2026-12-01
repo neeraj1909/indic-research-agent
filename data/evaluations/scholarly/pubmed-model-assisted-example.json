@@ -1,0 +1,36 @@
+{
+  "label_provenance": "Model-assisted, abstract-only exploratory labels; no independent human review. Not a benchmark or production quality assessment.",
+  "metadata": {
+    "retrieved_date": "2026-12-02",
+    "provider": "PubMed E-utilities ESearch and EFetch",
+    "query": "Devanagari optical character recognition",
+    "rubric": "Relevant if the abstract describes evaluating a Hindi or Devanagari optical character recognition method. Merely using OCR as preparation for another task is irrelevant; insufficient evidence is unjudged.",
+    "limitations": "Single query and one live provider ranking. Abstract-only labels were made by the coding assistant without independent review; source coverage, relevance and support can be wrong. Claims below are constructed evaluator controls, not actual agent output."
+  },
+  "cases": [
+    {
+      "id": "devanagari-ocr-methods",
+      "question": "Which studies evaluate methods for Hindi or Devanagari optical character recognition?",
+      "retrieved": ["PMID:42389169", "PMID:42008484", "PMID:41965927", "PMID:41339442", "PMID:34993287", "PMID:33808986"],
+      "sources": {
+        "PMID:42389169": {"url": "https://pubmed.ncbi.nlm.nih.gov/42389169/", "rationale": "Abstract describes a Sanskrit compound-word dataset using OCR for text preparation, rather than evaluating an OCR method."},
+        "PMID:42008484": {"url": "https://pubmed.ncbi.nlm.nih.gov/42008484/", "rationale": "Abstract describes applying OCR within a Hindi knowledge-graph protocol; insufficient evidence of OCR-method evaluation, so unjudged."},
+        "PMID:41965927": {"url": "https://pubmed.ncbi.nlm.nih.gov/41965927/", "rationale": "Abstract compares Hindi OCR architectures and reports character and word error rates."},
+        "PMID:41339442": {"url": "https://pubmed.ncbi.nlm.nih.gov/41339442/", "rationale": "Abstract evaluates a model for handwritten Devanagari character recognition."},
+        "PMID:34993287": {"url": "https://pubmed.ncbi.nlm.nih.gov/34993287/", "rationale": "Not reviewed in this example."},
+        "PMID:33808986": {"url": "https://pubmed.ncbi.nlm.nih.gov/33808986/", "rationale": "Not reviewed in this example."}
+      },
+      "relevance": {
+        "PMID:42389169": {"reviewed": true, "label": "irrelevant"},
+        "PMID:42008484": {"reviewed": false, "label": null},
+        "PMID:41965927": {"reviewed": true, "label": "relevant"},
+        "PMID:41339442": {"reviewed": true, "label": "relevant"}
+      },
+      "claims": [
+        {"text": "The CRNN model achieved a 2.14% character error rate on the test set.", "origin": "constructed positive control", "citations": ["PMID:41965927"], "reviewed": true, "support": "supported"},
+        {"text": "The CRNN model achieved a 7.96% character error rate on the test set.", "origin": "constructed negative control, not an actual agent output", "rationale": "The abstract reports 7.96% as word error rate, not character error rate.", "citations": ["PMID:41965927"], "reviewed": true, "support": "unsupported"},
+        {"text": "The knowledge-graph protocol evaluates OCR accuracy.", "origin": "constructed unjudged control", "citations": ["PMID:42008484"], "reviewed": false, "support": null}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "f1_by_label": {
+    "yes": 0.6808510638297872,
+    "no": 0.9473684210526315,
+    "maybe": 0.5142857142857142
+  },
+  "macro_f1_among_classified": 0.714168399722711,
+  "independence": "Two correlated trials per question; these are not 60 independent cases.",
+  "interpretation": "Balanced assisted known-target sample; not an official-comparable or population accuracy.",
+  "question_level_counts": {
+    "questions": 30,
+    "first_trial_label_matches": 21,
+    "both_trials_label_match": 21,
+    "different_predictions_between_trials": 1,
+    "method": "Compare explicit answer prefixes in each completed record with gold labels, grouped by case ID; no unclassified records in this run."
+  }
+}

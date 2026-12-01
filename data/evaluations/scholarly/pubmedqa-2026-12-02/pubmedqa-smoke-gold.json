@@ -1,0 +1,15 @@
+{
+  "source_url": "https://raw.githubusercontent.com/pubmedqa/pubmedqa/1cbae8e92f72f20c8d3747cbb3bf5bc53554d997/data/ori_pqal.json",
+  "source_revision": "1cbae8e92f72f20c8d3747cbb3bf5bc53554d997",
+  "source_sha256": "f420f49d97516329d81f62d7d454055e3a063dbd0913ebaff915993bb321cbab",
+  "selection": "explicit selection",
+  "seed": "indic-research-pubmedqa-v1",
+  "count": 3,
+  "per_label": 10,
+  "protocol": "live search plus agent response; not official abstract-given PubMedQA",
+  "labels": {
+    "pubmedqa:12094116": "yes",
+    "pubmedqa:23076787": "no",
+    "pubmedqa:26134053": "maybe"
+  }
+}

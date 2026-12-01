@@ -1,0 +1,79 @@
+{
+  "scope": "Selected central answer claims in repetition 1 for first 10 frozen cases, not exhaustive claim decomposition",
+  "reviewer": "model-assisted, non-human, non-independent",
+  "evidence": "Direct PubMed EFetch abstracts including conclusions; no PubMedQA gold labels used",
+  "limitations": "Abstract-only; no clinical advice or claim of current consensus; qualified is not a binary human judgment.",
+  "cases": [
+    {
+      "case_id": "pubmedqa:19578820",
+      "rationale": "The abstract reports documentation in most records, with opioid-dependence documentation missing in 30% and treatment documentation missing in 11%.",
+      "label": "supported",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/19578820/"
+    },
+    {
+      "case_id": "pubmedqa:18507507",
+      "rationale": "The abstract describes insufficient robust pharmacoeconomic data and possible value in selected populations.",
+      "label": "supported",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/18507507/"
+    },
+    {
+      "case_id": "pubmedqa:21194998",
+      "rationale": "The study reported no statistically significant difference in opioid use or pain scores; a categorical statement that the procedure cannot result in less pain overstates what a non-significant difference establishes.",
+      "label": "qualified",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/21194998/"
+    },
+    {
+      "case_id": "pubmedqa:24577079",
+      "rationale": "The abstract reports gains but says the age-related deficit was not greatly affected; the answer accurately describes this finding, while its maybe classification is an interpretation rather than an explicitly stated study conclusion.",
+      "label": "qualified",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/24577079/"
+    },
+    {
+      "case_id": "pubmedqa:10401824",
+      "rationale": "The 46-patient case series reported successful laparoscopic reoperation and a 20% overall conversion rate.",
+      "label": "supported",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/10401824/"
+    },
+    {
+      "case_id": "pubmedqa:17306983",
+      "rationale": "The authors describe the operation as an option for selected patients and report 2% hospital mortality and a mean 70-month follow-up.",
+      "label": "supported",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/17306983/"
+    },
+    {
+      "case_id": "pubmedqa:12070552",
+      "rationale": "This retrospective audit found no demonstrated role for postoperative antibiotics in the measured outcomes.",
+      "label": "supported",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/12070552/"
+    },
+    {
+      "case_id": "pubmedqa:26923375",
+      "rationale": "The abstract reports the studied splenoportal index cutoff and its accuracy, sensitivity, specificity and predictive values.",
+      "label": "supported",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/26923375/"
+    },
+    {
+      "case_id": "pubmedqa:17940352",
+      "rationale": "The abstract describes a univariate association in the chemotherapy group but not multivariate significance, and calls prognostic value limited.",
+      "label": "supported",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/17940352/"
+    },
+    {
+      "case_id": "pubmedqa:26778755",
+      "rationale": "The abstract reports stability of PIBS-point doses and notes further study is needed for correlation with morbidity.",
+      "label": "supported",
+      "repetition": 1,
+      "source_url": "https://pubmed.ncbi.nlm.nih.gov/26778755/"
+    }
+  ],
+  "repetition": 1
+}

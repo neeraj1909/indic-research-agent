@@ -1,0 +1,37 @@
+{
+  "label_provenance": "Coding-assistant assessment against PubMed abstracts; not independent human review and not a production-quality benchmark.",
+  "metadata": {
+    "date": "2026-12-02",
+    "run_evidence": "/tmp/indic-live-graph-probe-2.json (ephemeral live probe)",
+    "question": "Search PubMed for Devanagari optical character recognition research and summarize available papers with citations.",
+    "provider_query": "Devanagari optical character recognition",
+    "source": "PubMed E-utilities EFetch abstracts, queried directly on 2026-12-02",
+    "scope": "Five selected answer excerpts from one actual run; not a complete decomposition of its claims. Citation IDs map to the URLs printed in the answer and IDs recorded in the tool event. The tool event did not capture full source records. Relevance refers to this question; close cases are unjudged.",
+    "limitations": "Abstract-based model-assisted judgments can be incorrect; no independent expert reviewed or adjudicated them. Presence and identity of citations do not establish claim support. Results apply only to this run and selected claims."
+  },
+  "cases": [{
+    "id": "live-pubmed-devanagari-ocr",
+    "retrieved": ["S1", "S2", "S3", "S4", "S5"],
+    "sources": {
+      "S1": {"pmid": "42389169", "url": "https://pubmed.ncbi.nlm.nih.gov/42389169/", "relevance_rationale": "Sanskrit NLP dataset uses OCR, but abstract does not establish that OCR itself is the research subject; close case unjudged."},
+      "S2": {"pmid": "42008484", "url": "https://pubmed.ncbi.nlm.nih.gov/42008484/", "relevance_rationale": "Hindi knowledge-graph protocol applies OCR; whether this counts as OCR research is borderline and left unjudged."},
+      "S3": {"pmid": "41965927", "url": "https://pubmed.ncbi.nlm.nih.gov/41965927/", "relevance_rationale": "Evaluates architectures and augmentation for Hindi OCR."},
+      "S4": {"pmid": "41339442", "url": "https://pubmed.ncbi.nlm.nih.gov/41339442/", "relevance_rationale": "Evaluates a model for Devanagari character recognition."},
+      "S5": {"pmid": "34993287", "url": "https://pubmed.ncbi.nlm.nih.gov/34993287/", "relevance_rationale": "Presents a Devanagari handwritten character dataset intended for OCR research."}
+    },
+    "relevance": {
+      "S1": {"reviewed": false, "label": null},
+      "S2": {"reviewed": false, "label": null},
+      "S3": {"reviewed": true, "label": "relevant"},
+      "S4": {"reviewed": true, "label": "relevant"},
+      "S5": {"reviewed": true, "label": "relevant"}
+    },
+    "claims": [
+      {"text": "It supports NLP tasks including compound word identification in Sanskrit texts from ancient Ayurvedic literature.", "citations": ["S1"], "reviewed": true, "support": "supported", "evidence": "Abstract describes an Ayurvedic Sanskrit dataset intended for identifying compound words."},
+      {"text": "It uses OCR for Devanagari script extraction combined with linguistic preprocessing and object detection to align visual and textual entities.", "citations": ["S2"], "reviewed": true, "support": "supported", "evidence": "Abstract describes Devanagari OCR, linguistic preprocessing, object detection, and alignment of visual and textual entities."},
+      {"text": "Using synthetic images and image degradations, the study trains CRNN and ResNet-50 architectures, achieving improved character and word error rates, especially for complex words.", "citations": ["S3"], "reviewed": false, "support": null, "evidence": "Abstract reports augmentation, both architectures, overall CER/WER and qualitative robustness on complex words; the precise comparative claim especially for complex words is not established by the abstract."},
+      {"text": "introduces MallaNet, a deep learning model optimized for handwritten Devanagari character recognition.", "citations": ["S4"], "reviewed": true, "support": "supported", "evidence": "Abstract describes MallaNet as an optimized deep-learning model for handwritten Devanagari recognition."},
+      {"text": "The dataset contains tens of thousands of samples, cleaned and preprocessed, intended to support OCR research and deep learning for Devanagari and related Indic languages.", "citations": ["S5"], "reviewed": true, "support": "supported", "evidence": "Abstract reports 38,750 cleaned images and describes OCR and deep-learning uses."}
+    ]
+  }]
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "pubmedqa:12094116",
+    "question": "Find and use the PubMed study PMID 12094116. Is muscle power related to running speed with changes of direction? Begin your answer with 'Answer: yes', 'Answer: no', or 'Answer: maybe', and cite your sources. If the evidence is insufficient, say so."
+  },
+  {
+    "id": "pubmedqa:23076787",
+    "question": "Find and use the PubMed study PMID 23076787. Can increases in the cigarette tax rate be linked to cigarette retail prices? Begin your answer with 'Answer: yes', 'Answer: no', or 'Answer: maybe', and cite your sources. If the evidence is insufficient, say so."
+  },
+  {
+    "id": "pubmedqa:26134053",
+    "question": "Find and use the PubMed study PMID 26134053. Outcome Feedback within Emergency Medicine Training Programs: An Opportunity to Apply the Theory of Deliberate Practice? Begin your answer with 'Answer: yes', 'Answer: no', or 'Answer: maybe', and cite your sources. If the evidence is insufficient, say so."
+  }
+]

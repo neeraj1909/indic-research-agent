@@ -1,0 +1,48 @@
+import argparse
+import asyncio
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from indic_research_agent.services.agent_service import AgentService
+from indic_research_agent.services.agent_events import AgentToolStarted
+from scripts.evaluate_agent_comparison import _collect
+
+class ToolRecorder:
+    def __init__(self):
+        self.service=AgentService()
+        self.tool_requests=[]
+    async def stream_answer(self, *args, **kwargs):
+        async for event in self.service.stream_answer(*args, **kwargs):
+            if isinstance(event, AgentToolStarted):
+                self.tool_requests.append({'name':event.name,'arguments':event.arguments,'tool_call_id':event.tool_call_id})
+            yield event
+
+async def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--cases',required=True)
+    parser.add_argument('--records',required=True)
+    parser.add_argument('--repetitions',type=int,default=1)
+    args=parser.parse_args()
+    cases=json.loads(Path(args.cases).read_text())
+    out=Path(args.records)
+    existing=[] if not out.exists() else [json.loads(line) for line in out.read_text().splitlines() if line.strip()]
+    seen={(r['case_id'],r['repetition']) for r in existing}
+    if len(seen)!=len(existing): raise SystemExit('Duplicate existing case/repetition records; refusing resume')
+    allowed={(c['id'],n) for c in cases for n in range(1,args.repetitions+1)}
+    if not seen.issubset(allowed): raise SystemExit('Existing records do not match requested plan')
+    count=len(existing)
+    failure_streak=0
+    for case in cases:
+        for repetition in range(1,args.repetitions+1):
+            if (case['id'],repetition) in seen: continue
+            started=datetime.now(UTC).isoformat()
+            service=ToolRecorder()
+            record=await _collect(service,case['question'])
+            record.update(case_id=case['id'], arm='no_decisions', repetition=repetition, started_at=started, completed_at=datetime.now(UTC).isoformat(), tool_requests=service.tool_requests)
+            with out.open('a') as f: f.write(json.dumps(record,ensure_ascii=False)+'\n'); f.flush()
+            count+=1
+            bad=record['status']!='completed' or record['provider_failure_observed'] is True
+            failure_streak=failure_streak+1 if bad else 0
+            print(json.dumps({'attempted':count,'status':record['status'],'failure_class':record['failure_class'],'providers':record['provider_outcomes'],'outcome':record['answer_outcome']}),flush=True)
+            if failure_streak>=3: raise SystemExit('Stopped after three consecutive failed/provider-failure attempts; remaining cases unrun')
+asyncio.run(main())

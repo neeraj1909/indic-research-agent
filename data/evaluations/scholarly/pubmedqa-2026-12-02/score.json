@@ -1,0 +1,48 @@
+{
+  "protocol": "live search plus agent response; not official abstract-given PubMedQA",
+  "gold_distribution": {
+    "maybe": 10,
+    "yes": 10,
+    "no": 10
+  },
+  "k": 5,
+  "review_required": [],
+  "warning": "Public cases are not a private holdout. Scores compare the live-search agent with original-article labels, not current scientific consensus; unclassified answers and failed or missing attempts remain visible.",
+  "arms": {
+    "no_decisions": {
+      "expected": 60,
+      "attempted": 60,
+      "missing": 0,
+      "failed": 0,
+      "completed": 60,
+      "classified": 60,
+      "unscored_format_or_abstention": 0,
+      "correct": 43,
+      "accuracy_among_classified": 0.7166666666666667,
+      "correct_over_expected": 0.7166666666666667,
+      "target_retrieved_at_k": 60,
+      "target_retrieval_unknown": 0,
+      "target_cited_at_k": 60,
+      "target_citation_unknown": 0,
+      "classified_with_target": 60,
+      "correct_with_target": 43,
+      "confusion_actual_by_predicted": {
+        "yes": {
+          "yes": 16,
+          "no": 0,
+          "maybe": 4
+        },
+        "no": {
+          "yes": 0,
+          "no": 18,
+          "maybe": 2
+        },
+        "maybe": {
+          "yes": 11,
+          "no": 0,
+          "maybe": 9
+        }
+      }
+    }
+  }
+}

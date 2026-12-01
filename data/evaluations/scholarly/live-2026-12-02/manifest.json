@@ -1,0 +1,30 @@
+{
+  "schema_version": "2",
+  "citation_semantics": "citations_present means bracketed source IDs in answer; source_records_present means retrieved records",
+  "created_at": "2026-12-01T18:55:46.787194+00:00",
+  "git_revision": "c6b6cf2680693890b979151a8d3d3955048bc804",
+  "requested_model": "gpt-6-luna",
+  "generation_model": "gpt-4.1-mini",
+  "generation_endpoint": "https://api.openai.com/v1",
+  "prompt_revision": "application-default",
+  "retrieval": {
+    "mode": "application-configured-query-kit",
+    "frozen_evidence": false,
+    "warning": "query-kit results may vary in live comparison",
+    "configured_providers": [
+      "pubmed"
+    ],
+    "timeout_seconds": 30.0,
+    "cache_mode": "disabled by default graph SearchTool"
+  },
+  "tool_budget": "application-default",
+  "repetitions": 2,
+  "limit": 1,
+  "case_count": 1,
+  "frames_sha256": "ba80d9a4c5775faab045fd2f910468de407c7c7d578da663170719eba1c177d4",
+  "paid_work": "live inference and retrieval may incur provider charges",
+  "openai_timeout_seconds": 30.0,
+  "decisions_timeout_seconds": 10.0,
+  "requested_attempts": 4,
+  "worktree_state": "dirty; revision identifies base commit, not all evaluated changes"
+}

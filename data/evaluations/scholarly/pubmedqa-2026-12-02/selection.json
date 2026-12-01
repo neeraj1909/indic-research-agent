@@ -1,0 +1,142 @@
+{
+  "selection_method": "random.Random(20261202), sample 10 per label from lexicographically sorted PMIDs in yes/no/maybe order, then shuffle; smoke sampled from complement after each label",
+  "population": "official PubMedQA public test, author seed-0 split",
+  "test_sha256": "f420f49d97516329d81f62d7d454055e3a063dbd0913ebaff915993bb321cbab",
+  "trials_per_case": 2,
+  "selected": [
+    {
+      "pmid": "19578820",
+      "label": "maybe"
+    },
+    {
+      "pmid": "18507507",
+      "label": "yes"
+    },
+    {
+      "pmid": "21194998",
+      "label": "no"
+    },
+    {
+      "pmid": "24577079",
+      "label": "no"
+    },
+    {
+      "pmid": "10401824",
+      "label": "yes"
+    },
+    {
+      "pmid": "17306983",
+      "label": "yes"
+    },
+    {
+      "pmid": "12070552",
+      "label": "no"
+    },
+    {
+      "pmid": "26923375",
+      "label": "yes"
+    },
+    {
+      "pmid": "17940352",
+      "label": "maybe"
+    },
+    {
+      "pmid": "26778755",
+      "label": "maybe"
+    },
+    {
+      "pmid": "12790890",
+      "label": "maybe"
+    },
+    {
+      "pmid": "26708803",
+      "label": "maybe"
+    },
+    {
+      "pmid": "22491528",
+      "label": "maybe"
+    },
+    {
+      "pmid": "12380309",
+      "label": "no"
+    },
+    {
+      "pmid": "22825590",
+      "label": "yes"
+    },
+    {
+      "pmid": "10331115",
+      "label": "yes"
+    },
+    {
+      "pmid": "21459725",
+      "label": "no"
+    },
+    {
+      "pmid": "16872243",
+      "label": "no"
+    },
+    {
+      "pmid": "25371231",
+      "label": "maybe"
+    },
+    {
+      "pmid": "16968876",
+      "label": "maybe"
+    },
+    {
+      "pmid": "19468282",
+      "label": "maybe"
+    },
+    {
+      "pmid": "22656647",
+      "label": "yes"
+    },
+    {
+      "pmid": "20629769",
+      "label": "yes"
+    },
+    {
+      "pmid": "9542484",
+      "label": "no"
+    },
+    {
+      "pmid": "20850631",
+      "label": "yes"
+    },
+    {
+      "pmid": "26536001",
+      "label": "no"
+    },
+    {
+      "pmid": "16827975",
+      "label": "no"
+    },
+    {
+      "pmid": "29112560",
+      "label": "yes"
+    },
+    {
+      "pmid": "18802997",
+      "label": "maybe"
+    },
+    {
+      "pmid": "22154448",
+      "label": "no"
+    }
+  ],
+  "smoke": [
+    {
+      "pmid": "12094116",
+      "label": "yes"
+    },
+    {
+      "pmid": "23076787",
+      "label": "no"
+    },
+    {
+      "pmid": "26134053",
+      "label": "maybe"
+    }
+  ]
+}

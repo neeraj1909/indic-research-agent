@@ -1,0 +1,6 @@
+[
+  {
+    "id": "pubmedqa:12094116",
+    "question": "For the search tool, use exactly 12094116 as the search query, without other words or symbols. Find and use the PubMed study PMID 12094116. Is muscle power related to running speed with changes of direction? Begin your answer with 'Answer: yes', 'Answer: no', or 'Answer: maybe', and cite your sources. If the evidence is insufficient, say so."
+  }
+]

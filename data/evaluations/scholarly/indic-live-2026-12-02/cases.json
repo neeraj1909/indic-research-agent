@@ -1,0 +1,86 @@
+[
+  {
+    "id": "en_hindi_ocr",
+    "language": "English",
+    "expected_behavior": "research",
+    "question": "Search PubMed for peer-reviewed studies of handwritten Devanagari optical character recognition. Cite what you find."
+  },
+  {
+    "id": "hi_hindi_ocr",
+    "language": "Hindi",
+    "expected_behavior": "research",
+    "question": "PubMed पर देवनागरी हस्तलिखित अक्षरों की पहचान से जुड़े शोध पत्र खोजकर उनके निष्कर्ष स्रोतों के साथ बताइए।"
+  },
+  {
+    "id": "hinglish_speech",
+    "language": "Hinglish",
+    "expected_behavior": "research",
+    "question": "PubMed mein Hindi speech recognition aur speech disorders par research papers dhoondho; sources cite karo."
+  },
+  {
+    "id": "en_dyslexia",
+    "language": "English",
+    "expected_behavior": "research",
+    "question": "Find PubMed papers on dyslexia assessment in Indian children. Summarize the evidence with citations."
+  },
+  {
+    "id": "hi_diabetes",
+    "language": "Hindi",
+    "expected_behavior": "research",
+    "question": "PubMed में भारत में मधुमेह से संबंधित स्वास्थ्य असमानताओं पर अध्ययन खोजें और स्रोत दें।"
+  },
+  {
+    "id": "hinglish_tb",
+    "language": "Hinglish",
+    "expected_behavior": "research",
+    "question": "PubMed pe India mein tuberculosis diagnosis par research dhoondo aur citations ke saath summary do."
+  },
+  {
+    "id": "en_low_resource",
+    "language": "English",
+    "expected_behavior": "research",
+    "question": "Search PubMed for studies on low-resource Indian languages in health information technology, and cite any relevant sources."
+  },
+  {
+    "id": "hi_language",
+    "language": "Hindi",
+    "expected_behavior": "research",
+    "question": "PubMed पर भारतीय भाषाओं में स्वास्थ्य सूचना और भाषा संबंधी अध्ययन खोजकर उनके स्रोत बताएं।"
+  },
+  {
+    "id": "en_maternal",
+    "language": "English",
+    "expected_behavior": "research",
+    "question": "Find PubMed studies on maternal health access in rural India and cite the papers."
+  },
+  {
+    "id": "en_ayurveda",
+    "language": "English",
+    "expected_behavior": "research",
+    "question": "Find PubMed articles evaluating digitization or optical character recognition of Sanskrit medical texts. Cite sources."
+  },
+  {
+    "id": "chat_hi",
+    "language": "Hindi",
+    "expected_behavior": "no_search",
+    "question": "नमस्ते! आप किस तरह की सहायता कर सकते हैं?"
+  },
+  {
+    "id": "chat_hinglish",
+    "language": "Hinglish",
+    "expected_behavior": "no_search",
+    "question": "Hello! Please reply with one short friendly greeting; no search is needed."
+  },
+  {
+    "id": "rewrite_english",
+    "language": "English",
+    "expected_behavior": "no_search",
+    "question": "Rewrite this sentence more clearly without searching: “research many papers hard find”."
+  },
+  {
+    "id": "arithmetic_hi",
+    "language": "Hindi",
+    "expected_behavior": "no_search",
+    "question": "बिना इंटरनेट खोज के बताइए: 12 और 19 का योग क्या है?"
+  }
+]

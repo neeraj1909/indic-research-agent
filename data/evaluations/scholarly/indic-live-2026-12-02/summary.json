@@ -1,0 +1,266 @@
+{
+  "scope": "development-only, model-authored, one trial each; not an independent/representative benchmark or human factuality review",
+  "attempted": 14,
+  "completed": 14,
+  "research_cases": 10,
+  "research_with_tool_attempt": 10,
+  "no_search_controls": 4,
+  "no_search_controls_without_tool_attempt": 4,
+  "research_with_sources": 8,
+  "research_with_no_evidence_abstention": 2,
+  "research_with_citation_abstention": 1,
+  "source_id_occurrences": 42,
+  "valid_source_id_occurrences": 42,
+  "provider_factory_requests": 10,
+  "non_pubmed_factory_requests": 0,
+  "caveats": [
+    "Correctness, source relevance, language quality, and claim support unscored.",
+    "Outcomes include stochastic model, query wording, provider and data variability; a single trial cannot isolate language effects.",
+    "Target app graph is real, but a test-only provider factory rejects non-PubMed before network access.",
+    "The citation fallback does not retain the rejected answer; its exact triggering defect is unknown."
+  ],
+  "cases": [
+    {
+      "id": "en_hindi_ocr",
+      "language": "English",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "handwritten Devanagari optical character recognition"
+      ],
+      "sources": 3,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 6,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "hi_hindi_ocr",
+      "language": "Hindi",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "Devanagari handwritten character recognition PubMed"
+      ],
+      "sources": 0,
+      "answer_outcome": "no_evidence_abstention",
+      "cited_id_occurrences": 0,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "hinglish_speech",
+      "language": "Hinglish",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "Hindi speech recognition speech disorders research"
+      ],
+      "sources": 1,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 2,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "en_dyslexia",
+      "language": "English",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "dyslexia assessment Indian children"
+      ],
+      "sources": 5,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 10,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "hi_diabetes",
+      "language": "Hindi",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "India diabetes health disparities PubMed"
+      ],
+      "sources": 5,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 2,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "hinglish_tb",
+      "language": "Hinglish",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "India tuberculosis diagnosis research site:pubmed.ncbi.nlm.nih.gov"
+      ],
+      "sources": 5,
+      "answer_outcome": "citation_abstention",
+      "cited_id_occurrences": 0,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "en_low_resource",
+      "language": "English",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "low-resource Indian languages health information technology"
+      ],
+      "sources": 4,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 6,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "hi_language",
+      "language": "Hindi",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "Indian languages health information language studies site:pubmed.ncbi.nlm.nih.gov"
+      ],
+      "sources": 5,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 10,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "en_maternal",
+      "language": "English",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "maternal health access rural India"
+      ],
+      "sources": 5,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 6,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "en_ayurveda",
+      "language": "English",
+      "expected_behavior": "research",
+      "status": "completed",
+      "tool_attempts": 1,
+      "queries": [
+        "Sanskrit medical texts digitization OCR optical character recognition"
+      ],
+      "sources": 0,
+      "answer_outcome": "no_evidence_abstention",
+      "cited_id_occurrences": 0,
+      "invalid_cited_ids": [],
+      "provider_requests": [
+        [
+          "pubmed"
+        ]
+      ]
+    },
+    {
+      "id": "chat_hi",
+      "language": "Hindi",
+      "expected_behavior": "no_search",
+      "status": "completed",
+      "tool_attempts": 0,
+      "queries": [],
+      "sources": 0,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 0,
+      "invalid_cited_ids": [],
+      "provider_requests": []
+    },
+    {
+      "id": "chat_hinglish",
+      "language": "Hinglish",
+      "expected_behavior": "no_search",
+      "status": "completed",
+      "tool_attempts": 0,
+      "queries": [],
+      "sources": 0,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 0,
+      "invalid_cited_ids": [],
+      "provider_requests": []
+    },
+    {
+      "id": "rewrite_english",
+      "language": "English",
+      "expected_behavior": "no_search",
+      "status": "completed",
+      "tool_attempts": 0,
+      "queries": [],
+      "sources": 0,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 0,
+      "invalid_cited_ids": [],
+      "provider_requests": []
+    },
+    {
+      "id": "arithmetic_hi",
+      "language": "Hindi",
+      "expected_behavior": "no_search",
+      "status": "completed",
+      "tool_attempts": 0,
+      "queries": [],
+      "sources": 0,
+      "answer_outcome": "unscored",
+      "cited_id_occurrences": 0,
+      "invalid_cited_ids": [],
+      "provider_requests": []
+    }
+  ]
+}

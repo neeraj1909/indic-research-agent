@@ -1,0 +1,14 @@
+[
+  {
+    "id": "smoke_research",
+    "language": "English",
+    "expected_behavior": "research",
+    "question": "Find PubMed papers on Devanagari optical character recognition and cite the results."
+  },
+  {
+    "id": "smoke_chat",
+    "language": "English",
+    "expected_behavior": "no_search",
+    "question": "Say hello in one sentence without searching."
+  }
+]

@@ -1,0 +1,52 @@
+{
+  "pairs": 2,
+  "records": 4,
+  "completed_records": 4,
+  "citation_absent_records": 0,
+  "citation_presence_denominator": 4,
+  "citation_presence_unknown_records": 0,
+  "source_records_present": 4,
+  "source_records_unknown": 0,
+  "incomplete_context_records": 0,
+  "provider_failure_observed_records": 0,
+  "provider_outcomes_unknown_records": 0,
+  "abstention_records": 0,
+  "citation_identity_valid_occurrences": 30,
+  "citation_identity_occurrences": 30,
+  "citation_identity_unscored_records": 0,
+  "claim_support": "unscored",
+  "drift": {
+    "k": 5,
+    "eligible_pairs": 2,
+    "mean_jaccard": 1.0,
+    "empty_empty_pairs": 0,
+    "one_empty_pairs": 0,
+    "unknown_identity_pairs": 0,
+    "missing_or_failed_pairs": 0,
+    "interpretation": "source-set drift only; not retrieval or answer quality; identifiers are extracted from metadata or canonical URLs and are not independently verified"
+  },
+  "normalized_arm_equivalence_em_pairs": 0,
+  "normalized_arm_equivalence_em_denominator": 2,
+  "by_arm": {
+    "no_decisions": {
+      "records": 2,
+      "completed_records": 2,
+      "reference_exact_match": 0,
+      "reference_exact_match_denominator": 0,
+      "reference_contained_proxy": 0,
+      "decision_request_count": 0
+    },
+    "with_decisions": {
+      "records": 2,
+      "completed_records": 2,
+      "reference_exact_match": 0,
+      "reference_exact_match_denominator": 0,
+      "reference_contained_proxy": 0,
+      "decision_request_count": 2
+    }
+  },
+  "needs_human_review_pairs": 2,
+  "warning": "reference metrics are strict automatic proxies only; all cases require human review. Arm equivalence is not correctness.",
+  "requested_attempts": 4,
+  "unrun_attempts": 0
+}

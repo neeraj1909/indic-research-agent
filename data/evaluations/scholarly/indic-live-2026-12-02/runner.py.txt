@@ -1,0 +1,71 @@
+"""Archived live collection runner; no benchmark labels are sent to the agent."""
+import argparse
+import asyncio
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+from query_cli.bootstrap import get_search_providers
+from indic_research_agent.agent.graph import build_agent_graph
+from indic_research_agent.agent.llm import create_chat_model
+from indic_research_agent.config import get_settings
+from indic_research_agent.services.agent_events import AgentToolStarted
+from indic_research_agent.services.agent_service import AgentService
+from indic_research_agent.services.querykit_service import QueryKitService
+from indic_research_agent.tools.search import SearchTool
+from scripts.evaluate_agent_comparison import _collect
+
+
+class ToolRecorder:
+    def __init__(self):
+        self.provider_requests = []
+        settings = get_settings()
+
+        def pubmed_factory(provider_ids, *, timeout, environ):
+            self.provider_requests.append(list(provider_ids))
+            if any(provider != 'pubmed' for provider in provider_ids):
+                raise ValueError('non-PubMed provider rejected by evaluation guard')
+            return get_search_providers(provider_ids, timeout=timeout, environ=environ)
+
+        querykit = QueryKitService(settings, provider_factory=pubmed_factory)
+        graph = build_agent_graph(create_chat_model(settings), search_tool=SearchTool(querykit))
+        self.service = AgentService(graph=graph, settings=settings)
+        self.tool_requests = []
+
+    async def stream_answer(self, *args, **kwargs):
+        async for event in self.service.stream_answer(*args, **kwargs):
+            if isinstance(event, AgentToolStarted):
+                self.tool_requests.append({'name':event.name,'arguments':event.arguments,'tool_call_id':event.tool_call_id})
+            yield event
+
+
+async def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--cases',required=True)
+    parser.add_argument('--records',required=True)
+    args = parser.parse_args()
+    cases = json.loads(Path(args.cases).read_text())
+    out = Path(args.records)
+    existing = [] if not out.exists() else [json.loads(line) for line in out.read_text().splitlines() if line.strip()]
+    seen = {r['case_id'] for r in existing}
+    if len(seen) != len(existing) or not seen.issubset({case['id'] for case in cases}):
+        raise SystemExit('Existing records do not match requested plan')
+    streak = 0
+    for case in cases:
+        if case['id'] in seen:
+            continue
+        start = datetime.now(timezone.utc).isoformat()
+        service = ToolRecorder()
+        result = await _collect(service,case['question'])
+        result.update(case_id=case['id'], language=case['language'], expected_behavior=case['expected_behavior'], started_at=start, completed_at=datetime.now(timezone.utc).isoformat(), tool_requests=service.tool_requests, provider_requests=service.provider_requests)
+        with out.open('a') as f:
+            f.write(json.dumps(result,ensure_ascii=False)+'\n')
+            f.flush()
+        print(json.dumps({'case':case['id'], 'status':result['status'], 'calls':result['admitted_tool_calls'], 'provider_outcomes':result['provider_outcomes'], 'sources':len(result['citations']), 'answer_outcome':result['answer_outcome']}),flush=True)
+        failed = result['status'] != 'completed' or result['provider_failure_observed'] is True
+        streak = streak+1 if failed else 0
+        if streak >= 3:
+            raise SystemExit('Stopped after three consecutive failed/provider-failure attempts; remaining cases unrun')
+
+
+asyncio.run(main())

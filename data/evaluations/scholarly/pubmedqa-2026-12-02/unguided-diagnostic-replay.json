@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-02",
+  "kind": "separate replay of first unguided smoke case, not an original smoke record",
+  "target_pmid": "12094116",
+  "direct_pubmed_esearch_count": 1,
+  "standalone_querykit_target_found": true,
+  "agent_search_tool_query": "PMID 12094116 muscle power running speed changes of direction",
+  "agent_provider_result_count": 0,
+  "agent_outcome": "no-evidence abstention",
+  "notes": "The three original unguided smoke records did not capture tool arguments. This replay is separate and does not establish their exact queries."
+}
