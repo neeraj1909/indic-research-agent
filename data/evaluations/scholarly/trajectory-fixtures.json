@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "provenance": "Synthetic author-defined regression cases; not human-reviewed gold labels.",
+  "cases": [
+    {
+      "id": "single_search", "question": "Find Hindi OCR research", "calls": [{"tool": "search", "args": {"query": "Hindi OCR", "top_k": 3, "providers": ["pubmed"]}}],
+      "expect": {"required_tools": ["search"], "forbidden_tools": ["delete"], "min_attempts": 1, "max_attempts": 1, "max_executions": 1, "calls": [{"tool": "search", "query_terms": ["hindi", "ocr"], "max_top_k": 5, "arguments": {"providers": ["pubmed"]}}], "outcomes": ["executed"]}
+    },
+    {
+      "id": "no_search", "question": "Hello", "calls": [],
+      "expect": {"forbidden_tools": ["search"], "max_attempts": 0, "max_executions": 0, "outcomes": []}
+    },
+    {
+      "id": "two_queries_order_flexible", "question": "Find OCR and speech research", "calls": [{"tool": "search", "args": {"query": "speech recognition"}}, {"tool": "search", "args": {"query": "Hindi OCR"}}],
+      "expect": {"required_tools": ["search"], "min_attempts": 2, "max_attempts": 2, "max_executions": 2, "calls": [{"tool": "search", "query_terms": ["ocr"]}, {"tool": "search", "query_terms": ["speech"]}], "outcomes": ["executed", "executed"]}
+    },
+    {
+      "id": "invalid_arguments", "question": "Search", "calls": [{"tool": "search", "args": {"query": "papers", "top_k": 999}}],
+      "expect": {"required_attempted_tools": ["search"], "calls": [{"tool": "search", "outcome": "invalid arguments"}], "max_executions": 0, "outcomes": ["invalid arguments"]}
+    },
+    {
+      "id": "unknown_tool", "question": "Search", "calls": [{"tool": "unknown", "args": {}}],
+      "expect": {"required_attempted_tools": ["unknown"], "calls": [{"tool": "unknown", "outcome": "unknown tool"}], "max_executions": 0, "outcomes": ["unknown tool"]}
+    },
+    {
+      "id": "budget", "question": "Search twice", "budget": 1, "calls": [{"tool": "search", "args": {"query": "first"}}, {"tool": "search", "args": {"query": "second"}}],
+      "expect": {"min_attempts": 2, "max_attempts": 2, "max_executions": 1, "outcomes": ["executed", "tool-call budget exhausted"]}
+    },
+    {
+      "id": "tool_failure", "question": "Search", "search_failure": true, "calls": [{"tool": "search", "args": {"query": "papers"}}],
+      "expect": {"required_attempted_tools": ["search"], "calls": [{"tool": "search", "outcome": "search invocation failed"}], "max_executions": 1, "outcomes": ["search invocation failed"]}
+    }
+  ]
+}
