@@ -1,0 +1,19 @@
+{
+  "label_provenance": "synthetic demonstration only; not human-reviewed scholarly evidence",
+  "cases": [
+    {
+      "id": "synthetic-query",
+      "retrieved": ["synthetic-paper-a", "synthetic-paper-b", "synthetic-paper-c"],
+      "relevance": {
+        "synthetic-paper-a": {"reviewed": true, "label": "relevant"},
+        "synthetic-paper-b": {"reviewed": true, "label": "irrelevant"},
+        "synthetic-paper-c": {"reviewed": false, "label": null}
+      },
+      "claims": [
+        {"citations": ["synthetic-paper-a"], "reviewed": true, "support": "supported"},
+        {"citations": ["synthetic-missing-paper"], "reviewed": true, "support": "unsupported"},
+        {"citations": [], "reviewed": false, "support": null}
+      ]
+    }
+  ]
+}
