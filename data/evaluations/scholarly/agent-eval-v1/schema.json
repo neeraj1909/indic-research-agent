@@ -1,0 +1,239 @@
+{
+  "$defs": {
+    "Case": {
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "family_id": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Family Id",
+          "type": "string"
+        },
+        "source_family": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Family"
+        },
+        "split": {
+          "enum": [
+            "development",
+            "test"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "question": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Question",
+          "type": "string"
+        },
+        "language": {
+          "enum": [
+            "en",
+            "hi",
+            "hinglish"
+          ],
+          "title": "Language",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "discovery_synthesis",
+            "claim_verification",
+            "indic_research",
+            "no_search",
+            "adversarial_insufficient"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "difficulty": {
+          "enum": [
+            "easy",
+            "medium",
+            "hard",
+            "unknown"
+          ],
+          "title": "Difficulty",
+          "type": "string"
+        },
+        "expected_search": {
+          "enum": [
+            "required",
+            "not_required",
+            "conditional"
+          ],
+          "title": "Expected Search",
+          "type": "string"
+        },
+        "allowed_providers": {
+          "items": {
+            "enum": [
+              "pubmed",
+              "arxiv-web"
+            ],
+            "type": "string"
+          },
+          "title": "Allowed Providers",
+          "type": "array"
+        },
+        "forbidden_providers": {
+          "items": {
+            "const": "semantic-scholar",
+            "type": "string"
+          },
+          "title": "Forbidden Providers",
+          "type": "array"
+        },
+        "review_status": {
+          "enum": [
+            "unreviewed",
+            "reviewed"
+          ],
+          "title": "Review Status",
+          "type": "string"
+        },
+        "rubric_version": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Rubric Version",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        }
+      },
+      "required": [
+        "case_id",
+        "family_id",
+        "source_family",
+        "split",
+        "question",
+        "language",
+        "category",
+        "difficulty",
+        "expected_search",
+        "allowed_providers",
+        "forbidden_providers",
+        "review_status",
+        "rubric_version",
+        "provenance"
+      ],
+      "title": "Case",
+      "type": "object"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Source",
+          "type": "string"
+        },
+        "rights": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Rights",
+          "type": "string"
+        },
+        "author": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Author",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date",
+          "title": "Created At",
+          "type": "string"
+        },
+        "modifications": {
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Modifications",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "rights",
+        "author",
+        "created_at",
+        "modifications"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "dataset_version": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Dataset Version",
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date",
+      "title": "Created At",
+      "type": "string"
+    },
+    "test_access": {
+      "enum": [
+        "public",
+        "restricted"
+      ],
+      "title": "Test Access",
+      "type": "string"
+    },
+    "grouping_method": {
+      "minLength": 1,
+      "pattern": "\\S",
+      "title": "Grouping Method",
+      "type": "string"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "cases": {
+      "items": {
+        "$ref": "#/$defs/Case"
+      },
+      "title": "Cases",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "dataset_version",
+    "created_at",
+    "test_access",
+    "grouping_method",
+    "seed",
+    "cases"
+  ],
+  "title": "Dataset",
+  "type": "object"
+}
