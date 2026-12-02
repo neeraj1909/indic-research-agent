@@ -82,6 +82,37 @@ uv run python scripts/evaluate_dataset_manifest.py data/evaluations/scholarly/ag
 uv run python scripts/evaluate_source_overlap.py data/evaluations/scholarly/agent-eval-v1/dataset.json path/to/records.jsonl
 ```
 
+For planned-attempt coverage, add `--plan path/to/plan.json`. The plan must be a
+JSON list of objects with unique `attempt_id` and `case_id` values, registered
+before collection. Every record must match one planned attempt. Without that
+plan, planned coverage is unknown and overall coverage cannot be complete,
+even if each question appears in the records. The audit cannot detect papers
+the providers never returned or all cross-provider aliases for the same paper.
+
+For a development-only source pool, run the following from the project root.
+The output directory must not already exist. The script writes the plan before
+making requests, permits only PubMed and arXiv, waits at least three seconds
+between attempts, and stops on a reported provider failure.
+
+```bash
+uv run python scripts/collect_development_sources.py \
+  data/evaluations/scholarly/agent-eval-v1/dataset.json /tmp/agent-dev-pool \
+  --max-cases 10 --limit 5 \
+  --queries data/evaluations/scholarly/agent-eval-v1/review/development-keywords.json
+uv run python scripts/prepare_evaluation_review.py \
+  --cases data/evaluations/scholarly/agent-eval-v1/dataset.json \
+  --records /tmp/agent-dev-pool/records.jsonl \
+  --output /tmp/agent-dev-pool/reviewer-packet.jsonl \
+  --provenance /tmp/agent-dev-pool/private-provenance.json
+```
+
+Keyword searches broaden the review pool; they are not agent trajectories,
+relevance judgments, or validated reference answers. A pool can miss relevant
+papers and a paper may appear under different provider identifiers. Query and
+paper records may contain third-party content; keep them local until their
+intended sharing and rights have been reviewed. The [question-review packet](../../data/evaluations/scholarly/agent-eval-v1/review/README.md)
+describes the human review fields and remaining answer-evidence work.
+
 The overlap audit reports unrun cases, incomplete attempts, and unrecognized
 source IDs. A zero overlap count does not establish independence when source
 coverage is incomplete or identifiers differ for the same paper. The current
