@@ -72,6 +72,17 @@ def test_source_family_coverage_is_not_hidden(dataset):
     assert result["review_status"] == {"reviewed": 1, "unreviewed": 79}
 
 
+def test_related_questions_can_share_a_family_within_one_split(dataset):
+    dataset["cases"][1]["family_id"] = dataset["cases"][0]["family_id"]
+    assert module.validate_dataset(dataset)["cases"] == 80
+
+
+def test_information_need_family_cannot_cross_splits(dataset):
+    dataset["cases"][-1]["family_id"] = dataset["cases"][0]["family_id"].upper()
+    with pytest.raises(ValueError, match="information.need family leaks"):
+        module.validate_dataset(dataset)
+
+
 @pytest.mark.parametrize(
     "mutation",
     ["id", "question", "family", "source_family", "label", "provider", "split"],

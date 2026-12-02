@@ -87,7 +87,8 @@ def validate_dataset(data: object, *, require_allocation: bool = False) -> dict:
         dataset = Dataset.model_validate(data)
     except ValidationError as exc:
         raise ValueError(f"invalid dataset: {exc}") from exc
-    ids, questions, families = set(), set(), set()
+    ids, questions = set(), set()
+    families: dict[str, set[str]] = defaultdict(set)
     sources: dict[str, set[str]] = defaultdict(set)
     splits = Counter()
     unknown_sources = Counter({"development": 0, "test": 0})
@@ -95,13 +96,11 @@ def validate_dataset(data: object, *, require_allocation: bool = False) -> dict:
     categories: dict[str, Counter] = defaultdict(Counter)
     for case in dataset.cases:
         question = " ".join(case.question.casefold().split())
-        if case.case_id in ids or question in questions or case.family_id in families:
-            raise ValueError(
-                "duplicate case ID, normalized question or information-need family"
-            )
+        if case.case_id in ids or question in questions:
+            raise ValueError("duplicate case ID or normalized question")
         ids.add(case.case_id)
         questions.add(question)
-        families.add(case.family_id)
+        families[case.family_id.casefold()].add(case.split)
         if case.source_family:
             sources[case.source_family.casefold()].add(case.split)
         else:
@@ -115,6 +114,8 @@ def validate_dataset(data: object, *, require_allocation: bool = False) -> dict:
             raise ValueError("semantic-scholar must be forbidden")
         splits[case.split] += 1
         categories[case.split][case.category] += 1
+    if any(len(group_splits) > 1 for group_splits in families.values()):
+        raise ValueError("information-need family leaks across development and test")
     if any(len(group_splits) > 1 for group_splits in sources.values()):
         raise ValueError("source family leaks across development and test")
     if splits != Counter({"development": 60, "test": 20}):
