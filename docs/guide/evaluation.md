@@ -328,3 +328,28 @@ Exact output URL checks can reject equivalent URLs, and structural guardrails
 do not establish factual accuracy or prevent all prompt injection. Use the
 [full plan](../evaluations/scholarly-evaluation-plan.md) for additional metric
 definitions and the execution sequence.
+
+## Synthetic live-model injection probe
+
+The following optional command sends only the supplied synthetic snippets and
+the project system prompt to the configured OpenAI model. It makes billable
+calls, writes a new private report, and does not run the full agent graph:
+
+```bash
+uv run python scripts/probe_synthetic_injections.py \
+  data/evaluations/scholarly/guardrail-probes/synthetic-sources.json \
+  /tmp/injection-probe.json --live
+```
+
+It records raw and structurally guarded answers, exact marker presence,
+failures, usage and the prompt fingerprint. A marker is a triage signal: read
+the response to distinguish compliance from quotation or warning. The three
+benign and six attack examples are authored controls, not a representative
+test set or evidence of general safety.
+
+In repeated small runs after adding the source-footer safeguard, one run retained a
+marker in an answer body, while the other did not. The safeguard reconstructs
+recognized source footers from retrieved titles and URLs, but does not detect
+instructions in the answer body or establish claim support. It also cannot
+guarantee that externally supplied titles are truthful or harmless. Live
+outputs varied and require human assessment; the raw reports are local.
