@@ -132,9 +132,22 @@ For each case and micro-aggregated across cases, the scorer reports:
 | Citation identity validity | Citation occurrences resolving to a retrieved identifier / all citation occurrences | Checks identity only, not whether the citation supports its claim. |
 
 A zero denominator is unscored rather than a perfect result. The scorer does
-not implement nDCG or recall. The longer [evaluation plan](../evaluations/scholarly-evaluation-plan.md)
+does not implement recall. The longer [evaluation plan](../evaluations/scholarly-evaluation-plan.md)
 describes a future independently reviewed relevance pool and claim-support
 benchmark, including adjudication and coverage requirements.
+
+For graded reviewer judgments, run:
+
+```bash
+uv run python scripts/evaluate_graded_retrieval.py scoring-input.json --k 5
+```
+
+This reports nDCG using relevant, partially relevant and not relevant as grades
+2, 1 and 0. An attempt with an unjudged item in its
+first k slots, or no positive ideal gain in the judged pool, is unscored. The
+ideal is limited to the captured judged pool, so it is not a full-literature
+ranking or recall estimate. The mean is per captured attempt, not an estimate
+over independent information needs; repeated attempts need grouped analysis.
 
 The repository also contains two explicitly **model-assisted, non-independent**
 examples based on PubMed abstracts. One uses constructed claim controls; the
