@@ -73,3 +73,46 @@ def test_rejects_malformed_case_or_attempt():
         audit_source_overlap(["not a case"], [])
     with pytest.raises(ValueError, match="attempt"):
         audit_source_overlap([{"case_id": "q", "split": "development"}], ["bad"])
+
+
+def test_observed_case_does_not_prove_all_planned_attempts_were_captured():
+    cases = [{"case_id": "q", "split": "development"}]
+    records = [
+        {
+            "case_id": "q",
+            "status": "completed",
+            "retrieved_sources_status": "observed",
+            "retrieved_sources": [],
+        }
+    ]
+    result = audit_source_overlap(cases, records)
+    assert result["observed_case_coverage_complete"] is True
+    assert result["planned_attempt_coverage"] == "unknown"
+    assert result["coverage_complete"] is False
+
+
+def test_planned_attempts_must_all_be_observed_once_for_coverage():
+    cases = [{"case_id": "q", "split": "development"}]
+    plan = [
+        {"attempt_id": "one", "case_id": "q"},
+        {"attempt_id": "two", "case_id": "q"},
+    ]
+    record = {
+        "attempt_id": "one",
+        "case_id": "q",
+        "status": "completed",
+        "retrieved_sources_status": "observed",
+        "retrieved_sources": [],
+    }
+    result = audit_source_overlap(cases, [record], plan)
+    assert result["missing_planned_attempts"] == ["two"]
+    assert result["planned_attempt_coverage"] == "incomplete"
+    assert not result["coverage_complete"]
+    result = audit_source_overlap(
+        cases, [record, {**record, "attempt_id": "two"}], plan
+    )
+    assert result["coverage_complete"]
+    with pytest.raises(ValueError, match="duplicate"):
+        audit_source_overlap(cases, [record, record], plan)
+    with pytest.raises(ValueError, match="planned"):
+        audit_source_overlap(cases, [{**record, "attempt_id": "other"}], plan)
