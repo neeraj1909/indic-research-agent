@@ -118,6 +118,23 @@ The paper CSV has no row for a question with zero pooled sources; consult the
 JSONL packet or original attempt records for those questions. Potential
 spreadsheet formulas in untrusted source text are prefixed with an apostrophe.
 
+Check captured IDs and titles against current official provider metadata with:
+
+```bash
+uv run python scripts/verify_provider_metadata.py /tmp/agent-dev-pool/records.jsonl
+```
+
+This compares PubMed ESummary and the arXiv Atom API in batches, recording
+matches, hyphen-spacing differences, other title differences, missing IDs and
+unavailable endpoints separately. It requests the latest arXiv version, which
+can differ from the captured version; a difference needs review. The APIs and
+batch parameters are described in the official [NCBI E-utilities documentation](https://www.ncbi.nlm.nih.gov/books/NBK25499/)
+and [arXiv API manual](https://info.arxiv.org/help/api/user-manual.html). This
+is a metadata consistency check, not an independent relevance judgment, a
+claim-support check, or proof that all relevant papers were retrieved. Local
+proxy failures may require the scoped workaround in [arXiv troubleshooting](arxiv-troubleshooting.md);
+for PubMed the corresponding domain is `eutils.ncbi.nlm.nih.gov`.
+
 The overlap audit reports unrun cases, incomplete attempts, and unrecognized
 source IDs. A zero overlap count does not establish independence when source
 coverage is incomplete or identifiers differ for the same paper. The current

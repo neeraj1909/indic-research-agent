@@ -22,6 +22,13 @@ def test_single_review_sheet_matches_dataset_and_prior_actual_answers():
         .splitlines()
     ]
     by_id = {c["case_id"]: c for c in prior}
+    records = [
+        json.loads(line)
+        for line in (ROOT / "indic-live-2026-12-02/records.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    recorded_answers = {item["case_id"]: item["answer"] for item in records}
     assert len(rows) == len(cases) == 80
     assert [r["case_id"] for r in rows] == [c["case_id"] for c in cases]
     assert [r["question"] for r in rows] == [c["question"] for c in cases]
@@ -29,6 +36,7 @@ def test_single_review_sheet_matches_dataset_and_prior_actual_answers():
     assert len(answer_rows) == 10
     for row in answer_rows:
         original = by_id[row["existing_answer_case_id"]]
+        assert original["answer"] == recorded_answers[original["case_id"]]
         assert row["split"] == "development"
         assert row["question"] == original["question"]
         assert row["existing_answer"] == "\n".join(
