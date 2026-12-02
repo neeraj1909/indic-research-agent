@@ -38,6 +38,18 @@ duplicated, too easy, ambiguous, or unanswerable cases. Preserve the case ID
 and keep proposed edits separate from the current dataset until reviewed; any
 change invalidates prior measurements for that question.
 
+To check field coverage without publishing the completed sheet, run:
+
+```bash
+uv run python scripts/summarize_question_reviews.py \
+  data/evaluations/scholarly/agent-eval-v1/dataset.json path/to/your-review.csv
+```
+
+The summary distinguishes rows with all fields filled, in-progress, unreviewed
+and missing question rows. Answer fields are counted separately; filled fields do not prove
+that every claim was checked. The script checks IDs, original question text,
+labels and reviewer attribution; it does not verify the reviewer or review.
+
 ## Paper and answer review
 
 The question CSV does not assert that a relevant paper exists or that an
