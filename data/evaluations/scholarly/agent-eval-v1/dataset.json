@@ -3,7 +3,7 @@
   "dataset_version": "agent-eval-v1-candidate",
   "created_at": "2026-12-02",
   "test_access": "public",
-  "grouping_method": "Distinct manually authored information needs; source families unknown until retrieval; further independent overlap review required.",
+  "grouping_method": "Model-authored candidate information needs; source families unknown until retrieval; further independent overlap review required.",
   "seed": 20261202,
   "cases": [
     {

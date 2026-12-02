@@ -29,6 +29,22 @@ def test_arxiv_versions_are_pooled_as_the_same_paper():
     assert len(provenance["cases"][0]["sources"][0]["occurrences"]) == 2
 
 
+def test_source_only_pool_does_not_invent_blank_answers():
+    packet, provenance = build_packets(
+        [{"id": "q", "question": "Find research"}],
+        [
+            {
+                "case_id": "q",
+                "retrieved_sources_status": "observed",
+                "retrieved_sources": [{"url": "https://arxiv.org/abs/2301.12345"}],
+            }
+        ],
+    )
+    assert len(packet[0]["sources"]) == 1
+    assert packet[0]["answers"] == []
+    assert provenance["cases"][0]["answers"] == []
+
+
 def test_pools_known_sources_and_keeps_unknown_separately():
     cases = [{"id": "q1", "question": "Find research"}]
     records = [

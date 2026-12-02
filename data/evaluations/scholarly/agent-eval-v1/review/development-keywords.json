@@ -1,0 +1,12 @@
+{
+  "agent-eval-001": "Devanagari historical document OCR",
+  "agent-eval-002": "Hindi English code switching speech recognition",
+  "agent-eval-003": "Dravidian low resource machine translation evaluation",
+  "agent-eval-004": "language model benchmark data contamination",
+  "agent-eval-005": "large language model hallucinated citations",
+  "agent-eval-006": "retrieval augmented generation answer faithfulness evaluation",
+  "agent-eval-007": "scientific literature retrieval augmented generation evaluation",
+  "agent-eval-008": "Marathi clinical named entity recognition",
+  "agent-eval-009": "Bengali speech recognition regional accents",
+  "agent-eval-010": "document table detection reading order"
+}

@@ -118,11 +118,13 @@ def build_packets(
                 origin["occurrences"].append(
                     {
                         "attempt": attempt_index,
+                        "attempt_id": record.get("attempt_id"),
                         "rank": citation.get("rank", rank),
                         "retrieval_index": citation.get("retrieval_index"),
                         "citation_id": citation.get("citation_id"),
                         "provider": citation.get("provider"),
                         "retrieved_at": record.get("completed_at"),
+                        "query": record.get("query"),
                     }
                 )
                 citation_id = citation.get("citation_id")
@@ -156,6 +158,8 @@ def build_packets(
                     )
                     pool_statuses[-1] = "incomplete"
                 answer_links.append({"citation_id": citation_id, "paper_id": source_id})
+            if record.get("answer") is None and not citations:
+                continue
             answers.append(
                 {
                     "answer_id": answer_id,
