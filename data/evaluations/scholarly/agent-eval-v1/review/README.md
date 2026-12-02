@@ -71,7 +71,7 @@ identifier establishes identity, not entailment. Do not treat unavailable text
 as irrelevant, and do not infer a full-paper claim from an abstract alone.
 
 `development-keywords.json` contains manually proposed search phrases for the
-first ten development questions, used only to broaden the source pool. Phrases
+48 development questions marked as requiring search, used only to broaden the source pool. Phrases
 and resulting records are not relevance labels or agent-generated searches.
 The operator should keep the random-ID provenance map separate from the packet
 while review is underway; source text may still reveal authors or provenance.
