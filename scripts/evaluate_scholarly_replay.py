@@ -80,7 +80,8 @@ def replay(
             "requested": requested_attempts,
             "recorded": len(records),
             "unrun": (
-                requested_attempts - len(records)
+                requested_attempts
+                - len(records)
                 + sum(record["status"] == "unrun" for record in outcomes)
                 if requested_attempts is not None
                 else None

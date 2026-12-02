@@ -133,6 +133,4 @@ def test_unrun_empty_provider_field_is_unobserved():
 
 def test_unrun_with_provider_calls_is_rejected():
     with pytest.raises(ValueError, match="unrun"):
-        evaluate(
-            [{"case_id": "a", "status": "unrun", "provider_requests": [["s2"]]}]
-        )
+        evaluate([{"case_id": "a", "status": "unrun", "provider_requests": [["s2"]]}])
