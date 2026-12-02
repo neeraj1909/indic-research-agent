@@ -19,6 +19,7 @@ from prepare_evaluation_review import _identity
 
 LABELS = {"relevant", "partially_relevant", "not_relevant", "uncertain"}
 BINARY = {"relevant": "relevant", "not_relevant": "irrelevant"}
+SCOPES = {"title", "abstract", "full_text", "unavailable"}
 
 
 def import_reviews(rows: list[dict], provenance: dict, records: list[dict]) -> dict:
@@ -76,6 +77,8 @@ def import_reviews(rows: list[dict], provenance: dict, records: list[dict]) -> d
                 raise ValueError(
                     "labeled rows require reviewer, date, scope, and evidence"
                 )
+            if scope not in SCOPES or (scope == "unavailable" and label != "uncertain"):
+                raise ValueError("invalid source scope for relevance label")
             try:
                 date.fromisoformat(reviewed_date)
             except ValueError as exc:

@@ -90,3 +90,17 @@ def test_rejects_misattributed_or_unsubstantiated_reviews():
     records[0]["retrieved_sources"][0]["url"] = "https://pubmed.ncbi.nlm.nih.gov/3/"
     with pytest.raises(ValueError, match="provenance"):
         import_reviews([], provenance, records)
+
+
+def test_unavailable_source_cannot_produce_a_relevance_score():
+    provenance, records = inputs()
+    unavailable = {**row("p1", "relevant"), "source_scope_reviewed": "unavailable"}
+    with pytest.raises(ValueError, match="source scope"):
+        import_reviews([unavailable], provenance, records)
+    uncertain = {**unavailable, "relevance": "uncertain"}
+    score = evaluate(import_reviews([uncertain], provenance, records))["aggregate"]
+    assert score["retrieval"]["judged_precision_at_k"] is None
+    with pytest.raises(ValueError, match="source scope"):
+        import_reviews(
+            [{**uncertain, "source_scope_reviewed": "typo"}], provenance, records
+        )

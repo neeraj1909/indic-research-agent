@@ -133,7 +133,9 @@ uv run python scripts/evaluate_scholarly_judgments.py scoring-input.json
 ```
 
 The importer requires a reviewer, ISO date, evidence location or reason and
-source scope for each labeled row. It preserves those fields. `relevant` and
+source scope for each labeled row. Use `title`, `abstract`, `full_text`, or
+`unavailable` for `source_scope_reviewed`; an unavailable source can only be
+marked `uncertain`. It preserves those fields. `relevant` and
 `not_relevant` are the only judgments converted to the current binary
 scorer; blank, `partially_relevant`, and `uncertain` remain unjudged. Results
 describe the captured provider rankings, not an agent trajectory. Restrict
