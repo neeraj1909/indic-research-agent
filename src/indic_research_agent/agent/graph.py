@@ -110,22 +110,23 @@ def _guard_research_answer(answer: str, retrieved_context: list[str]) -> str:
                     source_entries[citation_id] = (title[:500] or "Source", source)
     if not allowed:
         return _NO_EVIDENCE_ANSWER
-    references = set(citation_ids_from_answer(answer))
+    footer = _source_footer_offset(answer)
+    body = answer[:footer].rstrip() if footer is not None else answer.rstrip()
+    references = set(citation_ids_from_answer(body))
+    all_references = set(citation_ids_from_answer(answer))
     urls = {
         match.rstrip(".,;:!?")
         for match in re.findall(r'https?://[^\s<>\[\](){\}"\']+', answer)
     }
     if (
         not references
-        or not references.issubset(allowed)
+        or not all_references.issubset(allowed)
         or has_malformed_citation(answer)
         or not urls.issubset(allowed_urls)
     ):
         return _INVALID_CITATIONS_ANSWER
     # Model-written footers can invent source metadata or repeat instructions
     # from retrieved text. Reconstruct the footer from cited tool metadata.
-    footer = _source_footer_offset(answer)
-    body = answer[:footer].rstrip() if footer is not None else answer.rstrip()
     lines = []
     for citation_id in sorted(references, key=lambda value: int(value[1:])):
         title, source = source_entries[citation_id]

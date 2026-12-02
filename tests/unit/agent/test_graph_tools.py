@@ -66,6 +66,40 @@ def test_source_footer_escapes_untrusted_title_markup():
     assert "[click](https://bad.test)" not in result
 
 
+def test_source_footer_alone_does_not_count_as_inline_citation():
+    context = json.dumps(
+        [
+            {
+                "citation_id": "S1",
+                "title": "Study",
+                "source": "https://example.test/paper",
+            }
+        ]
+    )
+    result = _guard_research_answer(
+        "An unsupported claim.\n\nSources:\n[S1] Study", [context]
+    )
+    assert "could not produce" in result
+
+
+def test_source_footer_includes_only_sources_cited_in_body():
+    context = json.dumps(
+        [
+            {"citation_id": "S1", "title": "First", "source": "https://example.test/1"},
+            {
+                "citation_id": "S2",
+                "title": "Second",
+                "source": "https://example.test/2",
+            },
+        ]
+    )
+    result = _guard_research_answer(
+        "Claim [S1].\n\nSources:\n[S1] First\n[S2] Second", [context]
+    )
+    assert "[S1] First" in result
+    assert "[S2] Second" not in result
+
+
 class FakeToolCallingModel:
     def __init__(self) -> None:
         self.calls = 0
