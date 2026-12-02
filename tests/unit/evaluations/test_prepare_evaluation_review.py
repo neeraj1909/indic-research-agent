@@ -18,6 +18,17 @@ build_packets = _module.build_packets
 pytestmark = pytest.mark.unit
 
 
+def test_arxiv_versions_are_pooled_as_the_same_paper():
+    cases = [{"id": "q", "question": "Find research"}]
+    records = [
+        {"case_id": "q", "citations": [{"url": "https://arxiv.org/abs/2301.12345v1"}]},
+        {"case_id": "q", "citations": [{"url": "https://arxiv.org/abs/2301.12345v2"}]},
+    ]
+    packet, provenance = build_packets(cases, records)
+    assert len(packet[0]["sources"]) == 1
+    assert len(provenance["cases"][0]["sources"][0]["occurrences"]) == 2
+
+
 def test_pools_known_sources_and_keeps_unknown_separately():
     cases = [{"id": "q1", "question": "Find research"}]
     records = [

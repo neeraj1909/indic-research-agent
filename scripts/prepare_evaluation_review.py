@@ -20,7 +20,11 @@ def _identity(citation: dict[str, Any]) -> str | None:
     """Use only explicitly recognizable persistent IDs; unknowns stay distinct."""
     identity = str(citation.get("identity") or "").strip().lower()
     if re.fullmatch(r"(?:pubmed:\d+|doi:10\.\S+|arxiv:[a-z0-9.\-/]+)", identity):
-        return identity
+        return (
+            re.sub(r"v\d+$", "", identity.rstrip("/"))
+            if identity.startswith("arxiv:")
+            else identity
+        )
     url = str(citation.get("url") or citation.get("source") or "").strip()
     if match := re.fullmatch(
         r"https?://pubmed\.ncbi\.nlm\.nih\.gov/(\d+)/?", url, re.I
@@ -29,7 +33,8 @@ def _identity(citation: dict[str, Any]) -> str | None:
     if match := re.fullmatch(r"https?://(?:dx\.)?doi\.org/(10\.\S+)", url, re.I):
         return f"doi:{match.group(1).lower()}"
     if match := re.fullmatch(r"https?://arxiv\.org/abs/([a-z0-9.\-/]+)", url, re.I):
-        return f"arxiv:{match.group(1).lower()}"
+        paper_id = re.sub(r"v\d+$", "", match.group(1).lower().rstrip("/"))
+        return f"arxiv:{paper_id}"
     return None
 
 

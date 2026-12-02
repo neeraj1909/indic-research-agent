@@ -113,3 +113,26 @@ def test_invalid_provider_observations_are_rejected():
         evaluate([{"case_id": "a", "provider_requests": "pubmed"}])
     with pytest.raises(ValueError):
         evaluate([{"case_id": "a", "tool_requests": [{"name": 2}]}])
+
+
+def test_duplicate_attempt_ids_are_rejected():
+    with pytest.raises(ValueError, match="duplicate attempt_id"):
+        evaluate(
+            [
+                {"case_id": "a", "attempt_id": "same"},
+                {"case_id": "a", "attempt_id": "same"},
+            ]
+        )
+
+
+def test_unrun_empty_provider_field_is_unobserved():
+    report = evaluate([{"case_id": "a", "status": "unrun", "provider_requests": []}])
+    assert report["provider_boundary"]["observed_attempts"] == 0
+    assert report["provider_boundary"]["unobserved_attempts"] == 1
+
+
+def test_unrun_with_provider_calls_is_rejected():
+    with pytest.raises(ValueError, match="unrun"):
+        evaluate(
+            [{"case_id": "a", "status": "unrun", "provider_requests": [["s2"]]}]
+        )

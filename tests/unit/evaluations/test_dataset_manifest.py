@@ -59,6 +59,17 @@ def test_valid_dataset_reports_counts(dataset):
     result = module.validate_dataset(dataset)
     assert result["cases"] == 80
     assert result["splits"] == {"development": 60, "test": 20}
+    assert result["unknown_source_family"] == {"development": 60, "test": 20}
+    assert result["review_status"] == {"unreviewed": 80}
+    assert result["source_family_isolation"] == "unverified"
+
+
+def test_source_family_coverage_is_not_hidden(dataset):
+    dataset["cases"][0]["source_family"] = "known-family"
+    dataset["cases"][0]["review_status"] = "reviewed"
+    result = module.validate_dataset(dataset)
+    assert result["unknown_source_family"] == {"development": 59, "test": 20}
+    assert result["review_status"] == {"reviewed": 1, "unreviewed": 79}
 
 
 @pytest.mark.parametrize(

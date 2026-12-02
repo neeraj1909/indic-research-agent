@@ -58,6 +58,7 @@ def evaluate(records: list[dict]) -> dict:
         identity_validity=None,
     )
     case_ids: set[str] = set()
+    attempt_ids: set[str] = set()
     for record in records:
         if (
             not isinstance(record, dict)
@@ -66,6 +67,13 @@ def evaluate(records: list[dict]) -> dict:
         ):
             raise ValueError("each attempt requires a nonempty case_id")
         case_ids.add(record["case_id"])
+        attempt_id = record.get("attempt_id")
+        if attempt_id is not None:
+            if not isinstance(attempt_id, str) or not attempt_id.strip():
+                raise ValueError("attempt_id must be a nonempty string")
+            if attempt_id in attempt_ids:
+                raise ValueError("duplicate attempt_id")
+            attempt_ids.add(attempt_id)
         attempts["total"] += 1
         status = record.get("status")
         attempts[status if status in _STATUSES else "unknown"] += 1
@@ -96,6 +104,10 @@ def evaluate(records: list[dict]) -> dict:
             decisions["correct" if did_search == should_search else "incorrect"] += 1
 
         observations = record.get("provider_requests")
+        if status == "unrun" and observations:
+            raise ValueError("unrun attempt cannot contain provider requests")
+        if status == "unrun" and observations == []:
+            observations = None
         if observations is None:
             providers["unobserved_attempts"] += 1
         else:

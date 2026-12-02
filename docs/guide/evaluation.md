@@ -74,6 +74,19 @@ and keep provenance, source evidence, reviewer, rubric and review date alongside
 labels. Citation identifiers must use the same namespace as `retrieved`.
 Unreviewed or uncertain items stay unjudged.
 
+For the 80-question candidate dataset, validate the manifest and audit source
+overlap after collecting attempts from both splits:
+
+```bash
+uv run python scripts/evaluate_dataset_manifest.py data/evaluations/scholarly/agent-eval-v1/dataset.json --require-allocation
+uv run python scripts/evaluate_source_overlap.py data/evaluations/scholarly/agent-eval-v1/dataset.json path/to/records.jsonl
+```
+
+The overlap audit reports unrun cases, incomplete attempts, and unrecognized
+source IDs. A zero overlap count does not establish independence when source
+coverage is incomplete or identifiers differ for the same paper. The current
+candidate set is model-authored and unreviewed, and its test questions are public.
+
 For each case and micro-aggregated across cases, the scorer reports:
 
 | Measure | Numerator / denominator | Important limit |

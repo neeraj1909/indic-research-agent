@@ -90,6 +90,8 @@ def validate_dataset(data: object, *, require_allocation: bool = False) -> dict:
     ids, questions, families = set(), set(), set()
     sources: dict[str, set[str]] = defaultdict(set)
     splits = Counter()
+    unknown_sources = Counter({"development": 0, "test": 0})
+    review_status = Counter()
     categories: dict[str, Counter] = defaultdict(Counter)
     for case in dataset.cases:
         question = " ".join(case.question.casefold().split())
@@ -102,6 +104,9 @@ def validate_dataset(data: object, *, require_allocation: bool = False) -> dict:
         families.add(case.family_id)
         if case.source_family:
             sources[case.source_family.casefold()].add(case.split)
+        else:
+            unknown_sources[case.split] += 1
+        review_status[case.review_status] += 1
         if not case.allowed_providers or len(set(case.allowed_providers)) != len(
             case.allowed_providers
         ):
@@ -122,6 +127,11 @@ def validate_dataset(data: object, *, require_allocation: bool = False) -> dict:
         "cases": len(dataset.cases),
         "splits": dict(splits),
         "categories": {s: dict(counts) for s, counts in categories.items()},
+        "unknown_source_family": dict(unknown_sources),
+        "review_status": dict(review_status),
+        "source_family_isolation": (
+            "unverified" if sum(unknown_sources.values()) else "known_families_disjoint"
+        ),
         "test_access": dataset.test_access,
         "limitations": [
             "Exact normalized question matching cannot detect all paraphrases.",
