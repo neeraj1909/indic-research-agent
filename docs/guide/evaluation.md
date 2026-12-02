@@ -104,6 +104,8 @@ uv run python scripts/prepare_evaluation_review.py \
   --records /tmp/agent-dev-pool/records.jsonl \
   --output /tmp/agent-dev-pool/reviewer-packet.jsonl \
   --provenance /tmp/agent-dev-pool/private-provenance.json
+uv run python scripts/export_paper_review_csv.py \
+  /tmp/agent-dev-pool/reviewer-packet.jsonl /tmp/agent-dev-pool/paper-review.csv
 ```
 
 Keyword searches broaden the review pool; they are not agent trajectories,
@@ -112,6 +114,9 @@ papers and a paper may appear under different provider identifiers. Query and
 paper records may contain third-party content; keep them local until their
 intended sharing and rights have been reviewed. The [question-review packet](../../data/evaluations/scholarly/agent-eval-v1/review/README.md)
 describes the human review fields and remaining answer-evidence work.
+The paper CSV has no row for a question with zero pooled sources; consult the
+JSONL packet or original attempt records for those questions. Potential
+spreadsheet formulas in untrusted source text are prefixed with an apostrophe.
 
 The overlap audit reports unrun cases, incomplete attempts, and unrecognized
 source IDs. A zero overlap count does not establish independence when source
