@@ -1,0 +1,11 @@
+case_id,claim_id,claim_text,citation_id,source_url,support,source_scope,source_text_sha256,evidence_location_or_reason,reviewer,review_date
+prior-en_hindi_ocr,,,,,,,,,,
+prior-en_dyslexia,,,,,,,,,,
+prior-en_low_resource,,,,,,,,,,
+prior-en_maternal,,,,,,,,,,
+prior-en_ayurveda,,,,,,,,,,
+prior-hi_hindi_ocr,,,,,,,,,,
+prior-hinglish_speech,,,,,,,,,,
+prior-hi_diabetes,,,,,,,,,,
+prior-hinglish_tb,,,,,,,,,,
+prior-hi_language,,,,,,,,,,

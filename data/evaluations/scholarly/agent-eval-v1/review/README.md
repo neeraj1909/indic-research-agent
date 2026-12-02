@@ -83,6 +83,46 @@ The earlier run's [provenance and recorded observations](../../indic-live-2026-1
 explain how those ten answers were collected. `existing_answer_case_id` maps
 each row to its original record.
 
+For structured claim review, use [claim-annotations.csv](claim-annotations.csv).
+It is an annotation table for the same cases, not another question set. The ten
+starter rows are blank. Copy one exact claim from the answer, identify the
+specific cited `S` ID and its recorded URL, and enter `supported`, `qualified`,
+`contradicted`, `insufficient`, or `unavailable`. Supply the source scope
+(`abstract`, `full_text`, `metadata`, or `unavailable`), a source location or
+reason, reviewer ID and date. Add rows when one answer contains multiple claims
+or a claim has multiple citations; use the same `claim_id` for the same text.
+Check that the citation actually applies to the claim: matching the ID and URL
+alone does not establish that relationship.
+
+For later model-judge calibration, the human and model must examine the **same
+source text**. Save the exact UTF-8 text used, record its SHA-256 in
+`source_text_sha256`, and supply the identical text to the model judge. A hash
+can be computed with:
+
+```bash
+python3 -c 'import hashlib; from pathlib import Path; print(hashlib.sha256(Path("source.txt").read_text(encoding="utf-8").encode()).hexdigest())'
+```
+
+You can leave the hash blank while reviewing; those rows remain excluded from
+judge agreement until evidence alignment is established. Use only material you
+are authorized to send to a model provider. Do not send the human label or
+reviewer notes to the judge. Record its JSON output with the canonical `case_id`
+and `source_id` set to the citation ID, and collect one preselected run per
+claim–citation pair into JSONL. Then run:
+
+```bash
+uv run python scripts/evaluate_claim_calibration.py \
+  data/evaluations/scholarly/agent-eval-v1/dataset.json \
+  data/evaluations/scholarly/agent-eval-v1/review/questions.csv \
+  path/to/claim-annotations.csv --judgments path/to/model-judgments.jsonl
+```
+
+The scorer excludes held-out cases, missing/failed model judgments, and
+unverified or differing source-text hashes. It reports agreement and a
+confusion table only over aligned reviewed pairs. This does not verify that a
+reviewer read the text, establish independent review, or turn a small sample
+into a population estimate.
+
 After completing a paper-review CSV, an operator can map the reviewed paper
 IDs back to the original provider attempts and run the existing scorer:
 
