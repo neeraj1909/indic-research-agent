@@ -1,16 +1,21 @@
 # Scholarly agent evaluation protocol, version 1
 
-Status: protocol for implementation, not a report of completed evaluation. The
-80-question set, independent annotations, final framework comparison and a new
-live assessment remain to be produced. Existing synthetic fixtures and the
+Status: protocol for implementation, not a report of completed evaluation. An
+80-question candidate set exists; independent annotations, final framework
+comparison and a new live assessment remain outstanding. Existing synthetic fixtures and the
 public, assisted PubMedQA experiment remain separate evidence; neither is an
 independently reviewed test of research quality. See [the current evaluation
 guide](../guide/evaluation.md) for what has actually been run.
 
 ## Questions and split
 
-The target is **80 distinct information needs**, comprising **60 development**
-questions and **20 test** questions. The following proposed primary categories
+The candidate set contains **80 questions**, comprising **60 development**
+(validation) questions and **20 test** questions. Ten development questions
+include answers recorded in the earlier Indic run. Those answers are unreviewed
+observations, not reference answers. The test questions are public. Distinct
+information needs and group independence remain targets to verify: some of the
+ten prior questions are related or multilingual variants, so 80 questions
+must not be treated as 80 statistically independent needs. The following primary categories
 are mutually exclusive for counting; topic, language, difficulty, source type
 and answerability are additional overlapping attributes.
 

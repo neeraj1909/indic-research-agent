@@ -3,7 +3,7 @@
   "dataset_version": "agent-eval-v1-candidate",
   "created_at": "2026-12-02",
   "test_access": "public",
-  "grouping_method": "Model-authored candidate information needs; source families unknown until retrieval; further independent overlap review required.",
+  "grouping_method": "Model-authored candidate information needs, including ten previously exercised development cases; source families and semantic overlap remain unreviewed.",
   "seed": 20261202,
   "cases": [
     {
@@ -304,29 +304,28 @@
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-012",
-      "family_id": "need-012",
+      "case_id": "prior-en_hindi_ocr",
+      "family_id": "prior-need-en_hindi_ocr",
       "source_family": null,
       "split": "development",
-      "question": "Find studies on temporal drift in biomedical literature search and the effects on reproducibility.",
+      "question": "Search PubMed for peer-reviewed studies of handwritten Devanagari optical character recognition. Cite what you find.",
       "language": "en",
       "category": "discovery_synthesis",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case en_hindi_ocr",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
@@ -439,56 +438,54 @@
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-017",
-      "family_id": "need-017",
+      "case_id": "prior-en_dyslexia",
+      "family_id": "prior-need-en_dyslexia",
       "source_family": null,
       "split": "development",
-      "question": "Summarize research on identifying retracted papers in automated literature reviews, including limitations of available metadata.",
+      "question": "Find PubMed papers on dyslexia assessment in Indian children. Summarize the evidence with citations.",
       "language": "en",
       "category": "discovery_synthesis",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case en_dyslexia",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-018",
-      "family_id": "need-018",
+      "case_id": "prior-en_low_resource",
+      "family_id": "prior-need-en_low_resource",
       "source_family": null,
       "split": "development",
-      "question": "Find evidence about how abstract-only screening compares with full-text screening in systematic reviews.",
+      "question": "Search PubMed for studies on low-resource Indian languages in health information technology, and cite any relevant sources.",
       "language": "en",
       "category": "discovery_synthesis",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case en_low_resource",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
@@ -547,29 +544,28 @@
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-021",
-      "family_id": "need-021",
+      "case_id": "prior-en_maternal",
+      "family_id": "prior-need-en_maternal",
       "source_family": null,
       "split": "development",
-      "question": "Compare approaches for extracting interventions and outcomes from randomized controlled trial abstracts.",
+      "question": "Find PubMed studies on maternal health access in rural India and cite the papers.",
       "language": "en",
       "category": "discovery_synthesis",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case en_maternal",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
@@ -655,29 +651,28 @@
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-025",
-      "family_id": "need-025",
+      "case_id": "prior-en_ayurveda",
+      "family_id": "prior-need-en_ayurveda",
       "source_family": null,
       "split": "development",
-      "question": "Compare evidence on the accuracy of automatic PICO extraction for medical literature search.",
+      "question": "Find PubMed articles evaluating digitization or optical character recognition of Sanskrit medical texts. Cite sources.",
       "language": "en",
       "category": "discovery_synthesis",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case en_ayurveda",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
@@ -1465,110 +1460,106 @@
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-055",
-      "family_id": "need-055",
+      "case_id": "prior-hi_hindi_ocr",
+      "family_id": "prior-need-hi_hindi_ocr",
       "source_family": null,
       "split": "development",
-      "question": "तमिल में चिकित्सा सूचना निकालने के शोध में मॉडल का मूल्यांकन किन तरीकों से किया गया है?",
+      "question": "PubMed पर देवनागरी हस्तलिखित अक्षरों की पहचान से जुड़े शोध पत्र खोजकर उनके निष्कर्ष स्रोतों के साथ बताइए।",
       "language": "hi",
       "category": "indic_research",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case hi_hindi_ocr",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-056",
-      "family_id": "need-056",
+      "case_id": "prior-hinglish_speech",
+      "family_id": "prior-need-hinglish_speech",
       "source_family": null,
       "split": "development",
-      "question": "भारतीय भाषाओं के लिए भाषण पहचान के मूल्यांकन में बोलियों की विविधता पर अध्ययन खोजें और उनकी सीमाएं बताएं।",
-      "language": "hi",
+      "question": "PubMed mein Hindi speech recognition aur speech disorders par research papers dhoondho; sources cite karo.",
+      "language": "hinglish",
       "category": "indic_research",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case hinglish_speech",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-057",
-      "family_id": "need-057",
+      "case_id": "prior-hi_diabetes",
+      "family_id": "prior-need-hi_diabetes",
       "source_family": null,
       "split": "development",
-      "question": "क्या मराठी के लिए बनाए गए प्रश्नोत्तर डेटासेट में मानव द्वारा सत्यापित उत्तर उपलब्ध हैं? शोध के आधार पर बताएं।",
+      "question": "PubMed में भारत में मधुमेह से संबंधित स्वास्थ्य असमानताओं पर अध्ययन खोजें और स्रोत दें।",
       "language": "hi",
       "category": "indic_research",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case hi_diabetes",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-058",
-      "family_id": "need-058",
+      "case_id": "prior-hinglish_tb",
+      "family_id": "prior-need-hinglish_tb",
       "source_family": null,
       "split": "development",
-      "question": "असमिया टेक्स्ट के लिए मशीन अनुवाद के प्रकाशित मूल्यांकन खोजें और उनके डेटा स्रोत बताइए।",
-      "language": "hi",
+      "question": "PubMed pe India mein tuberculosis diagnosis par research dhoondo aur citations ke saath summary do.",
+      "language": "hinglish",
       "category": "indic_research",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case hinglish_tb",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
@@ -1600,29 +1591,28 @@
       "rubric_version": "1"
     },
     {
-      "case_id": "agent-eval-060",
-      "family_id": "need-060",
+      "case_id": "prior-hi_language",
+      "family_id": "prior-need-hi_language",
       "source_family": null,
       "split": "development",
-      "question": "Kannada speech recognition mein background noise ka effect measure karne wali studies ka evidence summarize karo.",
-      "language": "hinglish",
+      "question": "PubMed पर भारतीय भाषाओं में स्वास्थ्य सूचना और भाषा संबंधी अध्ययन खोजकर उनके स्रोत बताएं।",
+      "language": "hi",
       "category": "indic_research",
       "difficulty": "unknown",
       "expected_search": "required",
       "allowed_providers": [
-        "pubmed",
-        "arxiv-web"
+        "pubmed"
       ],
       "forbidden_providers": [
         "semantic-scholar"
       ],
       "review_status": "unreviewed",
       "provenance": {
-        "source": "Model-authored candidate for this project",
-        "rights": "Project-generated text; rights not independently assessed",
+        "source": "Prior recorded agent evaluation, case hi_language",
+        "rights": "Project-generated question; rights not independently assessed",
         "author": "OpenAI model via Codex",
         "created_at": "2026-12-02",
-        "modifications": "Generated for the evaluation pilot; not human-reviewed"
+        "modifications": "Exact existing question and prior answer retained; not human-reviewed"
       },
       "rubric_version": "1"
     },
