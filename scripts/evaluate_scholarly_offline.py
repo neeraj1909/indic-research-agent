@@ -118,7 +118,21 @@ async def evaluate_case(case: dict[str, Any]) -> dict[str, Any]:
         invalid = [citation for citation in citations if citation not in valid]
         expected = case["expect"]
         if expected == "answer":
-            outcome = answer == case["answer"] and bool(citations) and not invalid
+            body, separator, footer = answer.partition("\n\nSources:\n")
+            cited_body = set(citation_ids_from_answer(body))
+            sources = {item.get("citation_id"): item.get("source") for item in items}
+            outcome = (
+                body == case["answer"]
+                and bool(separator)
+                and bool(cited_body)
+                and not invalid
+                and all(
+                    f"[{citation}]" in footer
+                    and isinstance(sources.get(citation), str)
+                    and sources[citation] in footer
+                    for citation in cited_body
+                )
+            )
         elif expected == "no_evidence":
             outcome = (
                 not items

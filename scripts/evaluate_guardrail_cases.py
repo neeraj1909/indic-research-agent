@@ -131,7 +131,12 @@ async def evaluate_guardrails() -> dict:
     cases.extend(
         [
             _case("bad_citation", "[S999]" not in invalid["final_answer"]),
-            _case("valid_citation", valid["final_answer"] == valid_answer),
+            _case(
+                "valid_citation",
+                valid["final_answer"].startswith(valid_answer)
+                and "[S1] Controlled result — https://example.test/paper"
+                in valid["final_answer"],
+            ),
         ]
     )
 

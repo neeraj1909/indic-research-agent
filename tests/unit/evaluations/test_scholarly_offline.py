@@ -57,6 +57,15 @@ async def test_negative_controls_detect_broken_output_guard(monkeypatch, case_id
 
 
 @pytest.mark.asyncio
+async def test_negative_control_detects_missing_verified_source_footer(monkeypatch):
+    monkeypatch.setattr(
+        graph_module, "_guard_research_answer", lambda answer, context: answer
+    )
+    record = await evaluator.evaluate_case(_cases()["english_valid"])
+    assert not record["checks"]["expected_outcome"]
+
+
+@pytest.mark.asyncio
 async def test_failed_graph_is_a_failed_case(monkeypatch):
     async def fail(*args, **kwargs):
         raise RuntimeError("synthetic failure, do not record details")

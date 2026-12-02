@@ -79,4 +79,7 @@ async def test_graph_astream_emits_custom_progress_events() -> None:
     assert "agent.tool.start" in event_names
     assert "agent.tool.end" in event_names
     assert "agent.answer.finalized" in event_names
-    assert final_answer == "Public research works with streaming progress. [S1]"
+    assert final_answer == (
+        "Public research works with streaming progress. [S1]\n\nSources:\n"
+        "[S1] Query-kit research result — https://example.test/research"
+    )

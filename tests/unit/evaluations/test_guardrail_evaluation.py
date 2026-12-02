@@ -39,4 +39,5 @@ async def test_negative_control_catches_disabled_citation_guard(monkeypatch):
     report = await evaluate_guardrails()
     by_id = {case["id"]: case for case in report["cases"]}
     assert by_id["bad_citation"]["passed"] is False
-    assert report["summary"]["failed"] == 1
+    assert by_id["valid_citation"]["passed"] is False
+    assert report["summary"]["failed"] == 2

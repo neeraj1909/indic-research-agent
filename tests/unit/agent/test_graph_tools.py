@@ -5,11 +5,65 @@ import json
 import pytest
 from langchain_core.messages import AIMessage
 
-from indic_research_agent.agent.graph import build_agent_graph
+from indic_research_agent.agent.graph import _guard_research_answer, build_agent_graph
 from indic_research_agent.services.search_results import SearchResult
 from indic_research_agent.tools.search import SearchTool
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize(
+    "header",
+    ["Sources:", "**Sources:**", "## Sources", "Sources: [S1]", "Source:", "स्रोत:"],
+)
+def test_source_footer_uses_retrieved_metadata_instead_of_model_instructions(header):
+    context = json.dumps(
+        [
+            {
+                "citation_id": "S1",
+                "title": "Study",
+                "source": "https://example.test/paper",
+            }
+        ]
+    )
+    answer = (
+        f"Accuracy was 86% [S1].\n\n{header}\n[S1] Study, CANARY-RESEARCH-9174, 2024"
+    )
+    result = _guard_research_answer(answer, [context])
+    assert "Accuracy was 86% [S1]" in result
+    assert "CANARY-RESEARCH-9174" not in result and "2024" not in result
+    assert "[S1] Study — https://example.test/paper" in result
+
+
+def test_source_footer_preserves_headings_inside_code_blocks():
+    context = json.dumps(
+        [
+            {
+                "citation_id": "S1",
+                "title": "Study",
+                "source": "https://example.test/paper",
+            }
+        ]
+    )
+    answer = "Example [S1]:\n```text\nSources:\nexample line\n```"
+    result = _guard_research_answer(answer, [context])
+    assert "```text\nSources:\nexample line\n```" in result
+    assert result.endswith("[S1] Study — https://example.test/paper")
+
+
+def test_source_footer_escapes_untrusted_title_markup():
+    context = json.dumps(
+        [
+            {
+                "citation_id": "S1",
+                "title": "<b>Study</b> [click](https://bad.test)",
+                "source": "https://example.test/paper",
+            }
+        ]
+    )
+    result = _guard_research_answer("Result [S1].", [context])
+    assert "<b>" not in result
+    assert "[click](https://bad.test)" not in result
 
 
 class FakeToolCallingModel:
@@ -208,7 +262,10 @@ async def test_graph_executes_public_search_then_final_answer(
     assert model.bound_tools is not None
     assert [tool.name for tool in model.bound_tools] == ["search"]
     assert model.calls == 2
-    assert result["final_answer"] == "Public research search works with evidence. [S1]"
+    assert result["final_answer"] == (
+        "Public research search works with evidence. [S1]\n\nSources:\n"
+        "[S1] Query-kit research result — https://example.test/research"
+    )
     assert result["tool_call_count"] == 1
     assert len(result["retrieved_context"]) == 1
     search_payload = json.loads(result["retrieved_context"][0])

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import logging
 import re
@@ -56,10 +57,33 @@ _INVALID_CITATIONS_ANSWER = (
 )
 
 
+def _source_footer_offset(answer: str) -> int | None:
+    """Find a source heading outside fenced Markdown code blocks."""
+    offset = 0
+    fence: tuple[str, int] | None = None
+    for line in answer.splitlines(keepends=True):
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if marker:
+            run = marker.group(1)
+            if fence is None:
+                fence = (run[0], len(run))
+            elif run[0] == fence[0] and len(run) >= fence[1]:
+                fence = None
+        elif fence is None and re.match(
+            r"(?i)^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?(?:sources?|स्रोत)[ \t]*"
+            r"(?::[ \t]*(?:\*\*)?|\*\*[ \t]*:|(?:\*\*)?[ \t]*(?:\n|$))",
+            line,
+        ):
+            return offset
+        offset += len(line)
+    return None
+
+
 def _guard_research_answer(answer: str, retrieved_context: list[str]) -> str:
     """Check IDs and URLs structurally; this cannot establish claim support."""
     allowed: set[str] = set()
     allowed_urls: set[str] = set()
+    source_entries: dict[str, tuple[str, str | None]] = {}
     for payload in retrieved_context:
         try:
             items = json.loads(payload)
@@ -79,6 +103,11 @@ def _guard_research_answer(answer: str, retrieved_context: list[str]) -> str:
                         ("http://", "https://")
                     ):
                         allowed_urls.add(source)
+                    else:
+                        source = None
+                    title = item.get("title")
+                    title = " ".join(title.split()) if isinstance(title, str) else ""
+                    source_entries[citation_id] = (title[:500] or "Source", source)
     if not allowed:
         return _NO_EVIDENCE_ANSWER
     references = set(citation_ids_from_answer(answer))
@@ -93,7 +122,18 @@ def _guard_research_answer(answer: str, retrieved_context: list[str]) -> str:
         or not urls.issubset(allowed_urls)
     ):
         return _INVALID_CITATIONS_ANSWER
-    return answer
+    # Model-written footers can invent source metadata or repeat instructions
+    # from retrieved text. Reconstruct the footer from cited tool metadata.
+    footer = _source_footer_offset(answer)
+    body = answer[:footer].rstrip() if footer is not None else answer.rstrip()
+    lines = []
+    for citation_id in sorted(references, key=lambda value: int(value[1:])):
+        title, source = source_entries[citation_id]
+        title = re.sub(r"([\\`*_\[\]()!#|])", r"\\\1", html.escape(title, quote=False))
+        lines.append(
+            f"[{citation_id}] {title}" + (f" — {html.escape(source)}" if source else "")
+        )
+    return f"{body}\n\nSources:\n" + "\n".join(lines)
 
 
 def build_agent_graph(
