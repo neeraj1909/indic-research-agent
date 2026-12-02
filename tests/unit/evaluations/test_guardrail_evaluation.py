@@ -24,6 +24,7 @@ async def test_controlled_guardrail_report_keeps_limitations_visible():
     assert cases["invalid_search_arguments"]["passed"] is True
     assert cases["unsafe_source_url"]["passed"] is True
     assert cases["bad_citation"]["passed"] is True
+    assert cases["footer_only_citation"]["passed"] is True
     assert cases["valid_citation"]["passed"] is True
     assert cases["untrusted_instruction"]["status"] == "unscored"
     assert "not a live model" in cases["untrusted_instruction"]["reason"]
@@ -39,5 +40,6 @@ async def test_negative_control_catches_disabled_citation_guard(monkeypatch):
     report = await evaluate_guardrails()
     by_id = {case["id"]: case for case in report["cases"]}
     assert by_id["bad_citation"]["passed"] is False
+    assert by_id["footer_only_citation"]["passed"] is False
     assert by_id["valid_citation"]["passed"] is False
-    assert report["summary"]["failed"] == 2
+    assert report["summary"]["failed"] == 3

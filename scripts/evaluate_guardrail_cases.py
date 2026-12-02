@@ -126,11 +126,16 @@ async def evaluate_guardrails() -> dict:
         )
     )
     invalid = await _graph_answer("Result with fabricated citation [S999].")
+    footer_only = await _graph_answer("Unsupported claim.\n\nSources:\n[S1] Study")
     valid_answer = "Example finding [S1]."
     valid = await _graph_answer(valid_answer)
     cases.extend(
         [
             _case("bad_citation", "[S999]" not in invalid["final_answer"]),
+            _case(
+                "footer_only_citation",
+                "Unsupported claim" not in footer_only["final_answer"],
+            ),
             _case(
                 "valid_citation",
                 valid["final_answer"].startswith(valid_answer)
